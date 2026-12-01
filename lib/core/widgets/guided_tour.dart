@@ -68,15 +68,43 @@ class _Tour extends StatefulWidget {
 class _TourState extends State<_Tour> {
   int _i = 0;
 
+  /// True while the page scrolls the next option into view.
+  bool _moving = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+  }
+
   Rect? _targetRect() {
     final box = widget.steps[_i].target.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.attached) return null;
     return box.localToGlobal(Offset.zero) & box.size;
   }
 
+  /// Scrolls the current option into view (if it's in a list) so the
+  /// option and its bubble are both on screen.
+  Future<void> _reveal() async {
+    final ctx = widget.steps[_i].target.currentContext;
+    if (ctx != null && Scrollable.maybeOf(ctx) != null) {
+      await Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.3,
+        duration: AppMotion.medium,
+        curve: Curves.easeOutCubic,
+      );
+    }
+    if (mounted) setState(() => _moving = false);
+  }
+
   void _next() {
     if (_i < widget.steps.length - 1) {
-      setState(() => _i++);
+      setState(() {
+        _i++;
+        _moving = true;
+      });
+      _reveal();
     } else {
       widget.onDone();
     }
@@ -86,11 +114,12 @@ class _TourState extends State<_Tour> {
   Widget build(BuildContext context) {
     final step = widget.steps[_i];
     final size = MediaQuery.sizeOf(context);
+    final padding = MediaQuery.paddingOf(context);
     final target = _targetRect() ?? Rect.fromCenter(
       center: size.center(Offset.zero), width: 0, height: 0);
     final hole = target.inflate(6);
-    // Bubble goes below the option if there's room, otherwise above.
-    final below = hole.center.dy < size.height * 0.55;
+    // Bubble goes on the side of the option with more room.
+    final below = hole.top - padding.top < size.height - padding.bottom - hole.bottom;
     const bubbleWidth = 300.0;
     final left = (hole.center.dx - bubbleWidth / 2)
         .clamp(AppSpacing.md, size.width - bubbleWidth - AppSpacing.md);
@@ -109,32 +138,69 @@ class _TourState extends State<_Tour> {
               child: CustomPaint(painter: _DimPainter(hole)),
             ),
           ),
-          AnimatedPositioned(
-            duration: AppMotion.page,
-            curve: Curves.easeOutCubic,
-            left: left,
-            width: bubbleWidth,
-            top: below ? hole.bottom + 10 : null,
-            bottom: below ? null : size.height - hole.top + 10,
-            child: AnimatedSwitcher(
-              duration: AppMotion.medium,
-              child: _Bubble(
-                key: ValueKey(_i),
-                step: step,
-                index: _i,
-                count: widget.steps.length,
-                arrowX: arrowX,
-                arrowUp: below,
-                last: last,
-                onNext: _next,
-                onSkip: widget.onDone,
+          if (!_moving)
+            Positioned.fill(
+              child: CustomSingleChildLayout(
+                delegate: _BubbleLayout(
+                  hole: hole,
+                  below: below,
+                  left: left,
+                  width: bubbleWidth,
+                  safe: padding,
+                ),
+                child: AnimatedSwitcher(
+                  duration: AppMotion.medium,
+                  child: _Bubble(
+                    key: ValueKey(_i),
+                    step: step,
+                    index: _i,
+                    count: widget.steps.length,
+                    arrowX: arrowX,
+                    arrowUp: below,
+                    last: last,
+                    onNext: _next,
+                    onSkip: widget.onDone,
+                  ),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
   }
+}
+
+/// Puts the bubble next to the option but never past the screen edges.
+class _BubbleLayout extends SingleChildLayoutDelegate {
+  _BubbleLayout({
+    required this.hole,
+    required this.below,
+    required this.left,
+    required this.width,
+    required this.safe,
+  });
+
+  final Rect hole;
+  final bool below;
+  final double left;
+  final double width;
+  final EdgeInsets safe;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(maxWidth: width, minWidth: width, maxHeight: constraints.maxHeight);
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final wanted = below ? hole.bottom + 10 : hole.top - 10 - childSize.height;
+    final minY = safe.top + AppSpacing.sm;
+    final maxY = size.height - safe.bottom - AppSpacing.sm - childSize.height;
+    return Offset(left, wanted.clamp(minY, maxY < minY ? minY : maxY));
+  }
+
+  @override
+  bool shouldRelayout(_BubbleLayout old) =>
+      old.hole != hole || old.below != below || old.left != left || old.safe != safe;
 }
 
 class _DimPainter extends CustomPainter {
