@@ -42,6 +42,16 @@ class Settings:
     textbee_device_id: str = os.getenv("VERIXA_TEXTBEE_DEVICE_ID", "")
     # How long to wait for the phone to report "sent" before using the backup.
     textbee_wait_seconds: float = float(os.getenv("VERIXA_TEXTBEE_WAIT", "30"))
+    # StartMessaging (startmessaging.com): OTP SMS without DLT, ₹0.25/SMS.
+    # They send our code inside their pre-approved template.
+    startmessaging_api_key: str = os.getenv("VERIXA_STARTMESSAGING_API_KEY", "")
+    # How long to wait for StartMessaging to report the SMS as sent.
+    startmessaging_wait_seconds: float = float(os.getenv("VERIXA_STARTMESSAGING_WAIT", "15"))
+    # How real numbers sign in: "truecaller" (one tap / missed call) or
+    # "code" (an SMS code from VERIXA_SMS_PROVIDER). Test numbers always
+    # use their fixed code. The app asks the server, so switching needs no
+    # app update.
+    login_mode: str = os.getenv("VERIXA_LOGIN_MODE", "truecaller")
     # Fast2SMS Quick SMS (paid backup, ~₹7/SMS); capped per day to protect balance.
     fast2sms_api_key: str = os.getenv("VERIXA_FAST2SMS_API_KEY", "")
     fast2sms_daily_cap: int = int(os.getenv("VERIXA_FAST2SMS_DAILY_CAP", "10"))

@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from app import otp
 from app.main import app
 from app.otp import codes
+from app.otp.codes import OtpError
 from app.otp.limits import DailyCap, OtpLimits, SlidingWindow
 
 SECRET = b"test-secret"
@@ -345,3 +346,74 @@ def test_truecaller_needs_proof(monkeypatch):
     _tc(monkeypatch)
     r = TestClient(app).post("/v1/auth/truecaller", json={})
     assert r.status_code == 400
+
+
+# ── StartMessaging and the login-mode switch ──────────────────────────────
+
+def _sm_settings(monkeypatch, provider, wait=5.0):
+    import dataclasses
+    sms = _sms_settings(monkeypatch, provider)
+    monkeypatch.setattr(sms, "settings", dataclasses.replace(
+        sms.settings, startmessaging_api_key="sm_live_test",
+        startmessaging_wait_seconds=wait))
+    return sms
+
+
+def test_startmessaging_sends_our_code_and_waits_for_sent(monkeypatch):
+    sms = _sm_settings(monkeypatch, "startmessaging,fast2sms")
+    posts = []
+
+    def post(url, **kw):
+        posts.append((url, kw["json"], kw["headers"]["X-API-Key"]))
+        return _Resp(201, {"success": True, "data": {"messageId": "m1", "status": "queued"}})
+    monkeypatch.setattr(sms.requests, "post", post)
+    monkeypatch.setattr(sms.requests, "get", lambda url, **kw:
+                        _Resp(200, {"data": {"status": "delivered"}}))
+    sms.send_otp("+919876543210", "482913")
+    url, body, key = posts[0]
+    assert url == "https://api.startmessaging.com/otp/send"
+    assert body == {"phoneNumber": "+919876543210",
+                    "variables": {"otp": "482913", "appName": "Verixa"}}
+    assert key == "sm_live_test"
+    assert len(posts) == 1  # no fallback needed
+
+
+def test_startmessaging_failure_falls_back(monkeypatch):
+    sms = _sm_settings(monkeypatch, "startmessaging,fast2sms")
+    urls = []
+
+    def post(url, **kw):
+        urls.append(url)
+        if "startmessaging" in url:
+            return _Resp(201, {"success": True, "data": {"messageId": "m1"}})
+        return _Resp(200, {"return": True})
+    monkeypatch.setattr(sms.requests, "post", post)
+    monkeypatch.setattr(sms.requests, "get", lambda url, **kw:
+                        _Resp(200, {"data": {"status": "failed", "error": "DND"}}))
+    sms.send_otp("+919876543210", "482913")
+    assert urls[-1] == "https://www.fast2sms.com/dev/bulkV2"
+
+
+def test_startmessaging_alone_accepts_slow_delivery(monkeypatch):
+    sms = _sm_settings(monkeypatch, "startmessaging", wait=0.01)
+    monkeypatch.setattr(sms.requests, "post", lambda url, **kw:
+                        _Resp(201, {"success": True, "data": {"messageId": "m1"}}))
+    monkeypatch.setattr(sms.requests, "get", lambda url, **kw:
+                        _Resp(200, {"data": {"status": "queued"}}))
+    sms.send_otp("+919876543210", "482913")  # no error: it's on its way
+
+
+def test_startmessaging_rejection_is_an_error(monkeypatch):
+    sms = _sm_settings(monkeypatch, "startmessaging")
+    monkeypatch.setattr(sms.requests, "post", lambda url, **kw:
+                        _Resp(402, {"success": False, "message": "insufficient balance"}))
+    with pytest.raises(OtpError):
+        sms.send_otp("+919876543210", "482913")
+
+
+def test_login_mode_code_sends_everyone_to_sms(monkeypatch):
+    import dataclasses
+    monkeypatch.setattr(otp, "settings", dataclasses.replace(otp.settings, login_mode="code"))
+    assert otp.login_method("9876543210") == ("+919876543210", "code")
+    monkeypatch.setattr(otp, "settings", dataclasses.replace(otp.settings, login_mode="truecaller"))
+    assert otp.login_method("9876543210") == ("+919876543210", "truecaller")

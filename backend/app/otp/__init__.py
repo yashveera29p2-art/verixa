@@ -89,9 +89,12 @@ def finish(token: str, code: str) -> tuple[str, str, bool]:
 
 def login_method(raw_phone: str) -> tuple[str, str]:
     """How the app should verify [raw_phone]: "code" for team test numbers
-    (fixed code, no SMS), "truecaller" for everyone else."""
+    (fixed code, no SMS) and, when VERIXA_LOGIN_MODE is "code", for
+    everyone (SMS code); otherwise "truecaller"."""
     phone = codes.normalise_phone(raw_phone)
-    return phone, ("code" if phone in _test_codes() else "truecaller")
+    if phone in _test_codes() or settings.login_mode.strip().lower() == "code":
+        return phone, "code"
+    return phone, "truecaller"
 
 
 def finish_truecaller(client: str, *, authorization_code: str = "", code_verifier: str = "",

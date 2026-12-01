@@ -1,7 +1,7 @@
 """Sends OTP SMS. Choose providers with VERIXA_SMS_PROVIDER.
 
 The setting may list several providers separated by commas, e.g.
-"textbee,fast2sms": the first is tried, and if it fails the next one sends
+"startmessaging,fast2sms": the first is tried, and if it fails the next one sends
 the same code. A user who gets the code twice can use either message.
 """
 
@@ -47,10 +47,10 @@ def send_otp(phone: str, code: str) -> None:
             log.error("unknown SMS provider %r", name)
             continue
         try:
-            if name == "textbee":
-                # With no backup after it, a slow phone still counts: the
+            if name in ("textbee", "startmessaging"):
+                # With no backup after it, a slow delivery still counts: the
                 # code is on its way, just late.
-                _send_textbee(phone, code, last=name == names[-1])
+                sender(phone, code, last=name == names[-1])
             else:
                 sender(phone, code)
             if name != names[0]:
@@ -149,6 +149,53 @@ def _send_fast2sms(phone: str, code: str) -> None:
         raise OtpError(f"HTTP {r.status_code}: {body.get('message')}")
 
 
+# ── StartMessaging: OTP SMS without DLT (their own approved template) ──────
+
+STARTMESSAGING = "https://api.startmessaging.com"
+
+
+def _send_startmessaging(phone: str, code: str, last: bool = False) -> None:
+    """Sends [code] inside StartMessaging's pre-approved OTP template, then
+    waits briefly for "sent"/"delivered" so a failure can fall back to the
+    next provider. With no provider after it, a slow delivery still counts."""
+    key = settings.startmessaging_api_key
+    if not key:
+        raise OtpError("StartMessaging is not configured")
+    headers = {"X-API-Key": key, "Content-Type": "application/json"}
+    try:
+        r = requests.post(f"{STARTMESSAGING}/otp/send", headers=headers, timeout=20,
+                          json={"phoneNumber": phone,
+                                "variables": {"otp": code, "appName": "Verixa"}})
+        body = r.json()
+    except Exception as exc:
+        raise OtpError(f"request failed: {exc}") from exc
+    if r.status_code not in (200, 201) or body.get("success") is False:
+        # Never log the key; the body says e.g. "insufficient balance".
+        raise OtpError(f"HTTP {r.status_code}: {body.get('message') or body.get('error')}")
+    message_id = (body.get("data") or {}).get("messageId")
+    if not message_id:
+        return  # accepted; nothing to track
+    deadline = time.monotonic() + settings.startmessaging_wait_seconds
+    status = "queued"
+    while time.monotonic() < deadline:
+        time.sleep(1.5)
+        try:
+            s = requests.get(f"{STARTMESSAGING}/messages/{message_id}", headers=headers,
+                             timeout=10)
+            data = (s.json() or {}).get("data") or {}
+        except Exception:
+            continue
+        status = data.get("status") or status
+        if status in ("sent", "delivered"):
+            return
+        if status == "failed":
+            raise OtpError(f"SMS failed: {data.get('error')}")
+    if last:
+        log.warning("startmessaging is slow (status %s); the SMS may arrive late", status)
+        return
+    raise OtpError(f"not sent in time (status {status})")
+
+
 # ── 2Factor.in (kept from earlier) ─────────────────────────────────────────
 
 def _send_2factor(phone: str, code: str) -> None:
@@ -173,5 +220,6 @@ _SENDERS = {
     "console": _send_console,
     "textbee": _send_textbee,
     "fast2sms": _send_fast2sms,
+    "startmessaging": _send_startmessaging,
     "2factor": _send_2factor,
 }
