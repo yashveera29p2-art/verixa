@@ -45,6 +45,8 @@ class Settings:
     # StartMessaging (startmessaging.com): OTP SMS without DLT, ₹0.25/SMS.
     # They send our code inside their pre-approved template.
     startmessaging_api_key: str = os.getenv("VERIXA_STARTMESSAGING_API_KEY", "")
+    # Optional template ID from their dashboard (sent only when set).
+    startmessaging_template: str = os.getenv("VERIXA_STARTMESSAGING_TEMPLATE", "")
     # How long to wait for StartMessaging to report the SMS as sent.
     startmessaging_wait_seconds: float = float(os.getenv("VERIXA_STARTMESSAGING_WAIT", "15"))
     # How real numbers sign in: "truecaller" (one tap / missed call) or

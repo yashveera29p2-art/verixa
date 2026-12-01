@@ -163,9 +163,12 @@ def _send_startmessaging(phone: str, code: str, last: bool = False) -> None:
         raise OtpError("StartMessaging is not configured")
     headers = {"X-API-Key": key, "Content-Type": "application/json"}
     try:
+        payload = {"phoneNumber": phone,
+                   "variables": {"otp": code, "appName": "Verixa"}}
+        if settings.startmessaging_template:
+            payload["templateId"] = settings.startmessaging_template
         r = requests.post(f"{STARTMESSAGING}/otp/send", headers=headers, timeout=20,
-                          json={"phoneNumber": phone,
-                                "variables": {"otp": code, "appName": "Verixa"}})
+                          json=payload)
         body = r.json()
     except Exception as exc:
         raise OtpError(f"request failed: {exc}") from exc
