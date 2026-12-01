@@ -124,46 +124,42 @@ class CategoryHeader extends StatelessWidget {
             AppSpacing.pageGutter,
             AppSpacing.xl,
           ),
-          child: StaggeredEntrance(
-            index: 0,
-            initialDelay: const Duration(milliseconds: 120),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IconButton(
-                  onPressed: onBack,
-                  icon: const Icon(Icons.arrow_back),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconButton(
+                onPressed: onBack,
+                icon: const Icon(Icons.arrow_back),
+                color: AppColors.ivory,
+                padding: EdgeInsets.zero,
+                alignment: Alignment.centerLeft,
+                tooltip: 'Back',
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(
+                    color: AppColors.ivory.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Icon(category.icon, color: AppColors.ivory, size: 26),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                '${category.title} companies',
+                style: AppTypography.headlineLarge.copyWith(
                   color: AppColors.ivory,
-                  padding: EdgeInsets.zero,
-                  alignment: Alignment.centerLeft,
-                  tooltip: 'Back',
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(
-                      color: AppColors.ivory.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  child: Icon(category.icon, color: AppColors.ivory, size: 26),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  '${category.title} companies',
-                  style: AppTypography.headlineLarge.copyWith(
-                    color: AppColors.ivory,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  category.description,
-                  style: AppTypography.bodyLarge.copyWith(color: muted),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                category.description,
+                style: AppTypography.bodyLarge.copyWith(color: muted),
+              ),
+            ],
           ),
         ),
       ),

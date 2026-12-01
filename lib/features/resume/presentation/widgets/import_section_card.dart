@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:verixa/core/widgets/liquid_glass.dart';
+
 import '../../../../core/theme/theme.dart';
 import '../../../profile/domain/profile_data.dart';
 import '../../../profile/domain/profile_section.dart';
@@ -83,56 +85,58 @@ class ImportSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lines = _preview;
-    return Material(
-      color: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: BorderSide(
-          color: selected ? AppColors.botanicalGreen : AppColors.stone,
-          width: selected ? 1.5 : AppSizes.borderWidth,
+    return LiquidCard(
+      child: Material(
+        color: AppColors.glassCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          side: BorderSide(
+            color: selected ? AppColors.botanicalGreen : AppColors.stone,
+            width: selected ? 1.5 : AppSizes.borderWidth,
+          ),
         ),
-      ),
-      child: InkWell(
-        onTap: onToggle,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(section.icon, color: AppColors.botanicalGreen),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      section.title,
-                      style: AppTypography.labelLarge.copyWith(fontSize: 16),
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    for (final line in lines.take(4))
+        child: InkWell(
+          onTap: onToggle,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(section.icon, color: AppColors.botanicalGreen),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        line,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodySmall,
+                        section.title,
+                        style: AppTypography.labelLarge.copyWith(fontSize: 16),
                       ),
-                    if (lines.length > 4)
-                      Text(
-                        '+ ${lines.length - 4} more',
-                        style: AppTypography.bodySmall,
-                      ),
-                  ],
+                      const SizedBox(height: AppSpacing.xxs),
+                      for (final line in lines.take(4))
+                        Text(
+                          line,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySmall,
+                        ),
+                      if (lines.length > 4)
+                        Text(
+                          '+ ${lines.length - 4} more',
+                          style: AppTypography.bodySmall,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              Checkbox(
-                value: selected,
-                onChanged: (_) => onToggle(),
-                activeColor: AppColors.botanicalGreen,
-                side: const BorderSide(color: AppColors.softSage, width: 1.5),
-              ),
-            ],
+                Checkbox(
+                  value: selected,
+                  onChanged: (_) => onToggle(),
+                  activeColor: AppColors.botanicalGreen,
+                  side: const BorderSide(color: AppColors.softSage, width: 1.5),
+                ),
+              ],
+            ),
           ),
         ),
       ),

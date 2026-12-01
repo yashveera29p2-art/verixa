@@ -7,11 +7,14 @@ import '../application/recruiter_providers.dart';
 import '../domain/recruiter_models.dart';
 
 final _requestsProvider = StreamProvider<List<RecruiterAccount>>(
-    (ref) => ref.watch(recruiterRepositoryProvider).watchRequests());
+  (ref) => ref.watch(recruiterRepositoryProvider).watchRequests(),
+);
 final _reviewsProvider = StreamProvider<List<CompanyReview>>(
-    (ref) => ref.watch(reviewsRepositoryProvider).watchRecent());
+  (ref) => ref.watch(reviewsRepositoryProvider).watchRecent(),
+);
 final _jobsProvider = StreamProvider<List<PostedJob>>(
-    (ref) => ref.watch(recruiterRepositoryProvider).watchAllJobs());
+  (ref) => ref.watch(recruiterRepositoryProvider).watchAllJobs(),
+);
 
 /// Verixa team only: approve recruiters, hide reviews and job posts.
 class AdminScreen extends ConsumerWidget {
@@ -28,7 +31,11 @@ class AdminScreen extends ConsumerWidget {
           bottom: const TabBar(
             labelColor: AppColors.botanicalGreen,
             indicatorColor: AppColors.botanicalGreen,
-            tabs: [Tab(text: 'Recruiters'), Tab(text: 'Reviews'), Tab(text: 'Jobs')],
+            tabs: [
+              Tab(text: 'Recruiters'),
+              Tab(text: 'Reviews'),
+              Tab(text: 'Jobs'),
+            ],
           ),
         ),
         body: const TabBarView(children: [_Recruiters(), _Reviews(), _Jobs()]),
@@ -54,28 +61,44 @@ class _Recruiters extends ConsumerWidget {
               children: [
                 for (final r in items)
                   Card(
-                    color: AppColors.white,
+                    color: AppColors.glassCard,
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${r.fullName} · ${r.status.label}', style: AppTypography.labelLarge),
-                          Text('${r.designation}, ${r.company}', style: AppTypography.bodyMedium),
-                          Text('${r.workEmail} · ${r.phone}', style: AppTypography.bodySmall),
+                          Text(
+                            '${r.fullName} · ${r.status.label}',
+                            style: AppTypography.labelLarge,
+                          ),
+                          Text(
+                            '${r.designation}, ${r.company}',
+                            style: AppTypography.bodyMedium,
+                          ),
+                          Text(
+                            '${r.workEmail} · ${r.phone}',
+                            style: AppTypography.bodySmall,
+                          ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               if (r.status != RecruiterStatus.rejected)
                                 TextButton(
-                                  onPressed: () => repo.setStatus(r.uid, RecruiterStatus.rejected),
+                                  onPressed: () => repo.setStatus(
+                                    r.uid,
+                                    RecruiterStatus.rejected,
+                                  ),
                                   child: const Text('Reject'),
                                 ),
                               if (r.status != RecruiterStatus.approved)
                                 FilledButton(
                                   style: FilledButton.styleFrom(
-                                      backgroundColor: AppColors.botanicalGreen),
-                                  onPressed: () => repo.setStatus(r.uid, RecruiterStatus.approved),
+                                    backgroundColor: AppColors.botanicalGreen,
+                                  ),
+                                  onPressed: () => repo.setStatus(
+                                    r.uid,
+                                    RecruiterStatus.approved,
+                                  ),
                                   child: const Text('Approve'),
                                 ),
                             ],

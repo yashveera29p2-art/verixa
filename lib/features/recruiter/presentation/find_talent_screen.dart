@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:verixa/core/widgets/liquid_glass.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/theme.dart';
@@ -44,12 +45,22 @@ class _FindTalentScreenState extends ConsumerState<FindTalentScreen> {
     final job = jobs.where((j) => j.id == _jobId).firstOrNull;
     final text = job?.matchText ?? _custom.text.trim();
     if (text.length < 20) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Pick one of your jobs, or describe the skills you need.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Pick one of your jobs, or describe the skills you need.',
+          ),
+        ),
+      );
       return;
     }
-    final wanted = {for (final t in _traits) t.name: 1.0, ...?job?.wantedTraits};
-    ref.read(talentControllerProvider.notifier).rank(
+    final wanted = {
+      for (final t in _traits) t.name: 1.0,
+      ...?job?.wantedTraits,
+    };
+    ref
+        .read(talentControllerProvider.notifier)
+        .rank(
           title: job?.title ?? 'Custom requirements',
           description: text,
           wantedTraits: wanted,
@@ -61,8 +72,10 @@ class _FindTalentScreenState extends ConsumerState<FindTalentScreen> {
     final state = ref.watch(talentControllerProvider);
     final jobs = ref.watch(myPostedJobsProvider).value ?? const <PostedJob>[];
     final account = ref.watch(myRecruiterAccountProvider).value;
-    final shortlisted = ref.watch(shortlistIdsProvider).value ?? const <String>{};
-    final navInset = AppSizes.navBarHeight + MediaQuery.paddingOf(context).bottom;
+    final shortlisted =
+        ref.watch(shortlistIdsProvider).value ?? const <String>{};
+    final navInset =
+        AppSizes.navBarHeight + MediaQuery.paddingOf(context).bottom;
     final candidates = state.sorted;
 
     return Scaffold(
@@ -72,11 +85,18 @@ class _FindTalentScreenState extends ConsumerState<FindTalentScreen> {
           color: AppColors.botanicalGreen,
           onRefresh: () => ref.read(talentControllerProvider.notifier).load(),
           child: ListView(
-            padding: EdgeInsets.fromLTRB(AppSpacing.pageGutter, AppSpacing.md,
-                AppSpacing.pageGutter, navInset + AppSpacing.lg),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.pageGutter,
+              AppSpacing.md,
+              AppSpacing.pageGutter,
+              navInset + AppSpacing.lg,
+            ),
             children: [
-              PageTour(name: 'talent', steps: () => TourKeys.talent,
-                  delay: const Duration(milliseconds: 2600)),
+              PageTour(
+                name: 'talent',
+                steps: () => TourKeys.talent,
+                delay: const Duration(milliseconds: 2600),
+              ),
               // Charcoal "console" header.
               Container(
                 key: TourKeys.talentHeader,
@@ -88,24 +108,37 @@ class _FindTalentScreenState extends ConsumerState<FindTalentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(account?.company.toUpperCase() ?? 'RECRUITER',
-                        style: AppTypography.labelMedium
-                            .copyWith(color: AppColors.softSage, letterSpacing: 1.2)),
+                    Text(
+                      account?.company.toUpperCase() ?? 'RECRUITER',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: AppColors.softSage,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text('Find talent',
-                        style: AppTypography.displayMedium.copyWith(color: AppColors.ivory)),
+                    Text(
+                      'Find talent',
+                      style: AppTypography.displayMedium.copyWith(
+                        color: AppColors.ivory,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       'Students who chose to be visible, ranked by skills they’ve '
                       'shown in projects and internships, and by work style.',
-                      style: AppTypography.bodySmall
-                          .copyWith(color: AppColors.ivory.withValues(alpha: 0.8)),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.ivory.withValues(alpha: 0.8),
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     // Label above the field: a floating label gets clipped
                     // against the dark header.
-                    Text('Rank candidates for',
-                        style: AppTypography.labelMedium.copyWith(color: AppColors.ivory)),
+                    Text(
+                      'Rank candidates for',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: AppColors.ivory,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     DropdownButtonFormField<String?>(
                       initialValue: _jobId,
@@ -114,12 +147,23 @@ class _FindTalentScreenState extends ConsumerState<FindTalentScreen> {
                       decoration: const InputDecoration(
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md, vertical: AppSpacing.sm + 2),
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm + 2,
+                        ),
                       ),
                       items: [
-                        const DropdownMenuItem(value: null, child: Text('Custom requirements')),
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('Custom requirements'),
+                        ),
                         for (final j in jobs)
-                          DropdownMenuItem(value: j.id, child: Text(j.title, overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(
+                            value: j.id,
+                            child: Text(
+                              j.title,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                       ],
                       onChanged: (v) => setState(() => _jobId = v),
                     ),
@@ -135,8 +179,12 @@ class _FindTalentScreenState extends ConsumerState<FindTalentScreen> {
                       ),
                     ],
                     const SizedBox(height: AppSpacing.sm),
-                    Text('Work style you value',
-                        style: AppTypography.labelMedium.copyWith(color: AppColors.ivory)),
+                    Text(
+                      'Work style you value',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: AppColors.ivory,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Wrap(
                       spacing: AppSpacing.xs,
@@ -146,13 +194,16 @@ class _FindTalentScreenState extends ConsumerState<FindTalentScreen> {
                           FilterChip(
                             label: Text(t.label),
                             selected: _traits.contains(t),
-                            onSelected: (on) =>
-                                setState(() => on ? _traits.add(t) : _traits.remove(t)),
+                            onSelected: (on) => setState(
+                              () => on ? _traits.add(t) : _traits.remove(t),
+                            ),
                             showCheckmark: false,
                             selectedColor: AppColors.botanicalGreen,
                             backgroundColor: AppColors.ivory,
                             labelStyle: AppTypography.labelMedium.copyWith(
-                              color: _traits.contains(t) ? AppColors.ivory : AppColors.charcoal,
+                              color: _traits.contains(t)
+                                  ? AppColors.ivory
+                                  : AppColors.charcoal,
                             ),
                           ),
                       ],
@@ -167,9 +218,12 @@ class _FindTalentScreenState extends ConsumerState<FindTalentScreen> {
                           foregroundColor: AppColors.ivory,
                           minimumSize: const Size.fromHeight(48),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.md)),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
                         ),
-                        child: Text(state.loading ? 'Ranking…' : 'Rank candidates'),
+                        child: Text(
+                          state.loading ? 'Ranking…' : 'Rank candidates',
+                        ),
                       ),
                     ),
                   ],
@@ -182,14 +236,18 @@ class _FindTalentScreenState extends ConsumerState<FindTalentScreen> {
                 state.fits.isEmpty
                     ? '${state.candidates.length} visible candidates'
                     : 'Ranked for “${state.rankedFor}”',
-                style: AppTypography.labelMedium.copyWith(color: AppColors.mutedText),
+                style: AppTypography.labelMedium.copyWith(
+                  color: AppColors.mutedText,
+                ),
               ),
               const SizedBox(height: AppSpacing.sm),
               if (!state.loading && state.candidates.isEmpty)
                 Text(
                   'No students are visible yet. Students appear here when they '
                   'switch on “Visible to recruiters”.',
-                  style: AppTypography.bodyMedium.copyWith(color: AppColors.mutedText),
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.mutedText,
+                  ),
                 ),
               for (final c in candidates) ...[
                 _CandidateTile(
@@ -230,60 +288,96 @@ class _CandidateTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final uid = ref.watch(currentUserProvider)?.uid;
-    return Material(
-      color: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(color: AppColors.stone),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        onTap: () => _showCandidate(context, card, fit),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  if (fit != null) ...[MatchBadge(score: fit!.score, size: 46), const SizedBox(width: AppSpacing.sm)],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(card.fullName, style: AppTypography.labelLarge.copyWith(fontSize: 16)),
-                        Text(card.headline,
-                            maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.bodySmall),
-                      ],
+    return LiquidCard(
+      child: Material(
+        color: AppColors.glassCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          side: const BorderSide(color: AppColors.stone),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: () => _showCandidate(context, card, fit),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (fit != null) ...[
+                      MatchBadge(score: fit!.score, size: 46),
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            card.fullName,
+                            style: AppTypography.labelLarge.copyWith(
+                              fontSize: 16,
+                            ),
+                          ),
+                          Text(
+                            card.headline,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: starred ? 'Remove from shortlist' : 'Shortlist',
-                    onPressed: uid == null
-                        ? null
-                        : () => ref
-                            .read(recruiterRepositoryProvider)
-                            .toggleShortlist(uid, card, !starred, jobTitle: jobTitle),
-                    icon: Icon(starred ? Icons.star_rounded : Icons.star_outline_rounded,
-                        color: AppColors.botanicalGreen),
+                    IconButton(
+                      tooltip: starred ? 'Remove from shortlist' : 'Shortlist',
+                      onPressed: uid == null
+                          ? null
+                          : () => ref
+                                .read(recruiterRepositoryProvider)
+                                .toggleShortlist(
+                                  uid,
+                                  card,
+                                  !starred,
+                                  jobTitle: jobTitle,
+                                ),
+                      icon: Icon(
+                        starred
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        color: AppColors.botanicalGreen,
+                      ),
+                    ),
+                  ],
+                ),
+                if (fit?.reasons.isNotEmpty == true) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    '✓ ${fit!.reasons.first}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySmall,
                   ),
                 ],
-              ),
-              if (fit?.reasons.isNotEmpty == true) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text('✓ ${fit!.reasons.first}',
-                    maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.bodySmall),
+                if (fit?.traitFit != null)
+                  Text(
+                    'Work-style fit ${fit!.traitFit}%',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.botanicalGreen,
+                    ),
+                  ),
+                if (card.skills.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    card.skills.take(6).join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.charcoal,
+                    ),
+                  ),
+                ],
               ],
-              if (fit?.traitFit != null)
-                Text('Work-style fit ${fit!.traitFit}%',
-                    style: AppTypography.bodySmall.copyWith(color: AppColors.botanicalGreen)),
-              if (card.skills.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(card.skills.take(6).join(' · '),
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodySmall.copyWith(color: AppColors.charcoal)),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -309,18 +403,29 @@ void _showCandidate(BuildContext context, CandidateCard c, JobFit? fit) {
         padding: const EdgeInsets.all(AppSpacing.pageGutter),
         children: [
           Text(c.fullName, style: AppTypography.headlineLarge),
-          Text(c.headline, style: AppTypography.bodyMedium.copyWith(color: AppColors.mutedText)),
+          Text(
+            c.headline,
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.mutedText,
+            ),
+          ),
           if (c.city.isNotEmpty || c.targetRole.isNotEmpty)
-            Text([c.targetRole, c.city].where((s) => s.isNotEmpty).join(' · '),
-                style: AppTypography.bodySmall),
+            Text(
+              [c.targetRole, c.city].where((s) => s.isNotEmpty).join(' · '),
+              style: AppTypography.bodySmall,
+            ),
           if (fit != null) ...[
             const SizedBox(height: AppSpacing.md),
             Text('Match ${fit.score}%', style: AppTypography.titleLarge),
             for (final r in fit.reasons)
               Text('✓ $r', style: AppTypography.bodyMedium),
             if (fit.gaps.isNotEmpty)
-              Text('Missing: ${fit.gaps.join(', ')}',
-                  style: AppTypography.bodyMedium.copyWith(color: AppColors.mutedText)),
+              Text(
+                'Missing: ${fit.gaps.join(', ')}',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.mutedText,
+                ),
+              ),
           ],
           if (c.traits.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
@@ -336,15 +441,20 @@ void _showCandidate(BuildContext context, CandidateCard c, JobFit? fit) {
           if (c.projectTitles.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             Text('Projects', style: AppTypography.titleLarge),
-            for (final p in c.projectTitles) Text('• $p', style: AppTypography.bodyMedium),
+            for (final p in c.projectTitles)
+              Text('• $p', style: AppTypography.bodyMedium),
           ],
           if (c.links.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             Text('Links', style: AppTypography.titleLarge),
             for (final l in c.links)
               TextButton(
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-                onPressed: () => openLink(l.startsWith('http') ? l : 'https://$l'),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  alignment: Alignment.centerLeft,
+                ),
+                onPressed: () =>
+                    openLink(l.startsWith('http') ? l : 'https://$l'),
                 child: Text(l, overflow: TextOverflow.ellipsis),
               ),
           ],

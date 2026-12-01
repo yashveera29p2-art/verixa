@@ -23,20 +23,22 @@ class WritingReportView extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: r.score >= 70 ? AppColors.botanicalGreen : AppColors.white,
+                color: r.score >= 70
+                    ? AppColors.botanicalGreen
+                    : AppColors.white,
                 border: Border.all(color: AppColors.botanicalGreen, width: 1.5),
               ),
               child: Text(
                 '${r.score}',
                 style: AppTypography.headlineMedium.copyWith(
-                  color: r.score >= 70 ? AppColors.ivory : AppColors.botanicalGreen,
+                  color: r.score >= 70
+                      ? AppColors.ivory
+                      : AppColors.botanicalGreen,
                 ),
               ),
             ),
             const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text(r.summary, style: AppTypography.bodyMedium),
-            ),
+            Expanded(child: Text(r.summary, style: AppTypography.bodyMedium)),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -67,19 +69,26 @@ class _Stat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          border: Border.all(color: AppColors.stone),
-        ),
-        child: Text.rich(TextSpan(children: [
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: AppColors.glassCard,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      border: Border.all(color: AppColors.stone),
+    ),
+    child: Text.rich(
+      TextSpan(
+        children: [
           TextSpan(text: '$label  ', style: AppTypography.bodySmall),
           TextSpan(
-              text: value,
-              style: AppTypography.labelMedium.copyWith(color: AppColors.botanicalGreen)),
-        ])),
-      );
+            text: value,
+            style: AppTypography.labelMedium.copyWith(
+              color: AppColors.botanicalGreen,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _IssueTile extends StatelessWidget {
@@ -88,32 +97,42 @@ class _IssueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-        padding: const EdgeInsets.all(AppSpacing.sm + 2),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.stone),
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+    padding: const EdgeInsets.all(AppSpacing.sm + 2),
+    decoration: BoxDecoration(
+      color: AppColors.glassCard,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      border: Border.all(color: AppColors.stone),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          issue.title,
+          style: AppTypography.labelMedium.copyWith(
+            color: AppColors.botanicalGreen,
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(issue.title,
-                style: AppTypography.labelMedium.copyWith(color: AppColors.botanicalGreen)),
-            const SizedBox(height: 2),
-            Text(issue.message, style: AppTypography.bodyMedium),
-            if (issue.excerpt.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text('“${issue.excerpt}”',
-                  style: AppTypography.bodySmall.copyWith(fontStyle: FontStyle.italic)),
-            ],
-            if (issue.suggestion.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text('→ ${issue.suggestion}',
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.charcoal)),
-            ],
-          ],
-        ),
-      );
+        const SizedBox(height: 2),
+        Text(issue.message, style: AppTypography.bodyMedium),
+        if (issue.excerpt.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            '“${issue.excerpt}”',
+            style: AppTypography.bodySmall.copyWith(
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ],
+        if (issue.suggestion.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            '→ ${issue.suggestion}',
+            style: AppTypography.bodySmall.copyWith(color: AppColors.charcoal),
+          ),
+        ],
+      ],
+    ),
+  );
 }

@@ -207,7 +207,7 @@ class _StatusCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.glassCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: state.step == TcStep.failed

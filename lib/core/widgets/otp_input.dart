@@ -108,10 +108,12 @@ class _OtpInputState extends State<OtpInput> {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xxs),
+                      horizontal: AppSpacing.xxs,
+                    ),
                     child: _OtpBox(
                       digit: i < text.length ? text[i] : '',
-                      isActive: _focusNode.hasFocus &&
+                      isActive:
+                          _focusNode.hasFocus &&
                           (i == text.length ||
                               (i == widget.length - 1 &&
                                   text.length == widget.length)),
@@ -143,14 +145,14 @@ class _OtpBox extends StatelessWidget {
     final borderColor = hasError
         ? AppColors.charcoal
         : isActive
-            ? AppColors.botanicalGreen
-            : AppColors.stone;
+        ? AppColors.botanicalGreen
+        : AppColors.stone;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 120),
       height: 56,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.glassCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: borderColor,

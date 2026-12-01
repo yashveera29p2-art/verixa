@@ -73,17 +73,10 @@ class CategoryScreen extends ConsumerWidget {
                           itemCount: list.length,
                           separatorBuilder: (_, _) =>
                               const SizedBox(height: AppSpacing.sm),
-                          itemBuilder: (context, i) => StaggeredEntrance(
-                            index: i,
-                            initialDelay: const Duration(milliseconds: 320),
-                            child: CompanyTile(
-                              company: list[i],
-                              onTap: () => context.push(
-                                AppRoutes.companyDetail(
-                                  category.id,
-                                  list[i].id,
-                                ),
-                              ),
+                          itemBuilder: (context, i) => CompanyTile(
+                            company: list[i],
+                            onTap: () => context.push(
+                              AppRoutes.companyDetail(category.id, list[i].id),
                             ),
                           ),
                         ),

@@ -207,7 +207,7 @@ class _JobChips extends StatelessWidget {
               vertical: AppSpacing.xxs + 2,
             ),
             decoration: BoxDecoration(
-              color: AppColors.white,
+              color: AppColors.glassCard,
               borderRadius: BorderRadius.circular(AppRadius.sm),
               border: Border.all(color: AppColors.stone),
             ),
@@ -249,7 +249,7 @@ class _RequirementRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.sm),
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: AppColors.glassCard,
           borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.stone),
         ),

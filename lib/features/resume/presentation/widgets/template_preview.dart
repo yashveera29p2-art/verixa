@@ -69,9 +69,11 @@ class TemplatePreview extends StatelessWidget {
   }
 }
 
-const _ink = AppColors.charcoal;
-const _green = AppColors.botanicalGreen;
-final _line = AppColors.stone;
+// The same formal colours as the exported resumes.
+const _ink = ResumePalette.black;
+const _navy = ResumePalette.navy;
+const _slate = ResumePalette.slate;
+const _line = ResumePalette.rule;
 
 /// Grey placeholder text line; [w] is the fraction of the available width.
 class _Bar extends StatelessWidget {
@@ -184,7 +186,7 @@ class _ClassicPage extends StatelessWidget {
   }
 }
 
-/// Modern: green header band, green headings, skill tags.
+/// Modern: navy name over a navy rule, navy headings, skill tags.
 class _ModernPage extends StatelessWidget {
   const _ModernPage();
 
@@ -192,9 +194,9 @@ class _ModernPage extends StatelessWidget {
     padding: const EdgeInsets.only(top: 4, bottom: 4),
     child: Row(
       children: [
-        Container(width: 3, height: 8, color: _green),
+        _tiny(t.toUpperCase(), color: _navy),
         const SizedBox(width: 4),
-        _tiny(t, color: _green),
+        Expanded(child: Container(height: 0.6, color: _line)),
       ],
     ),
   );
@@ -203,9 +205,8 @@ class _ModernPage extends StatelessWidget {
     width: w,
     height: 9,
     decoration: BoxDecoration(
-      color: _green.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(5),
-      border: Border.all(color: _green.withValues(alpha: 0.6), width: 0.6),
+      color: ResumePalette.navyTint,
+      borderRadius: BorderRadius.circular(2),
     ),
   );
 
@@ -214,29 +215,23 @@ class _ModernPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          color: _green,
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Your Name',
-                style: AppTypography.headlineMedium.copyWith(
-                  fontSize: 15,
-                  color: AppColors.ivory,
-                  height: 1.1,
-                ),
-              ),
+              _tiny('Your Name', color: _navy, size: 13),
               const SizedBox(height: 2),
-              _tiny('Target role', color: AppColors.softSage, size: 6),
+              _tiny('Target role', bold: false, size: 6),
               const SizedBox(height: 3),
               _tiny(
                 'city · phone · email · github',
-                color: AppColors.ivory,
+                color: ResumePalette.grey,
                 bold: false,
                 size: 5.5,
               ),
+              const SizedBox(height: 4),
+              Container(height: 1.4, color: _navy),
             ],
           ),
         ),
@@ -283,7 +278,7 @@ class _CompactPage extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(width: 52, child: _tiny(t, size: 5.8)),
+        SizedBox(width: 52, child: _tiny(t, size: 5.8, color: _slate)),
         Container(width: 0.8, height: 30, color: _line),
         const SizedBox(width: 5),
         Expanded(

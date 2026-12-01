@@ -19,8 +19,9 @@ class FormGroupLabel extends StatelessWidget {
           Expanded(
             child: Text(
               text.toUpperCase(),
-              style: AppTypography.labelMedium
-                  .copyWith(color: AppColors.botanicalGreen),
+              style: AppTypography.labelMedium.copyWith(
+                color: AppColors.botanicalGreen,
+              ),
             ),
           ),
           ?trailing,
@@ -65,7 +66,8 @@ class LabeledTextField extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: TextField(
         controller: controller,
-        keyboardType: keyboardType ??
+        keyboardType:
+            keyboardType ??
             (maxLines > 1 ? TextInputType.multiline : TextInputType.text),
         textCapitalization: capitalization,
         maxLines: maxLines,
@@ -142,8 +144,9 @@ class _ChipListFieldState extends State<ChipListField> {
     final value = _controller.text.trim();
     _controller.clear();
     if (value.isEmpty) return;
-    final exists =
-        widget.values.any((v) => v.toLowerCase() == value.toLowerCase());
+    final exists = widget.values.any(
+      (v) => v.toLowerCase() == value.toLowerCase(),
+    );
     if (exists || widget.values.length >= widget.maxItems) return;
     widget.onChanged([...widget.values, value]);
   }
@@ -184,8 +187,9 @@ class _ChipListFieldState extends State<ChipListField> {
                 for (final v in widget.values)
                   InputChip(
                     label: Text(v),
-                    labelStyle: AppTypography.bodyMedium
-                        .copyWith(color: AppColors.ivory),
+                    labelStyle: AppTypography.bodyMedium.copyWith(
+                      color: AppColors.ivory,
+                    ),
                     backgroundColor: AppColors.botanicalGreen,
                     deleteIconColor: AppColors.ivory,
                     side: BorderSide.none,
@@ -238,7 +242,7 @@ class ChoiceChips<T> extends StatelessWidget {
                     : AppColors.charcoal,
               ),
               selectedColor: AppColors.botanicalGreen,
-              backgroundColor: AppColors.white,
+              backgroundColor: AppColors.glassCard,
               side: BorderSide(
                 color: option == selected
                     ? AppColors.botanicalGreen

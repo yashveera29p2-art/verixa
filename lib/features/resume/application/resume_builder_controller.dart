@@ -204,9 +204,15 @@ class ResumeExporter {
   Future<Uint8List> pdf(ResumeContent c, ResumeVersion v) =>
       ResumePdf.resume(c, v.template);
 
+  /// The one-page PDF and what was left out to make it fit.
+  Future<FittedResume> onePage(ResumeContent c, ResumeVersion v) =>
+      ResumePdf.onePage(c, v.template);
+
   Future<void> shareDocx(ResumeContent c, ResumeVersion v) async {
+    // Same content as the one-page PDF.
+    final fitted = await ResumePdf.onePage(c, v.template);
     final bytes = await _api.resumeDocx({
-      ...c.toJson(),
+      ...fitted.content.toJson(),
       'template': v.template.name,
     });
     await _share(bytes, '${fileBase(c, v)}.docx', _docxMime);

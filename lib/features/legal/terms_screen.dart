@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:verixa/core/widgets/liquid_glass.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -98,8 +99,10 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                     ),
                     child: Text(
                       '${i + 1}',
-                      style: AppTypography.labelMedium
-                          .copyWith(color: AppColors.ivory, fontSize: 11),
+                      style: AppTypography.labelMedium.copyWith(
+                        color: AppColors.ivory,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
@@ -126,23 +129,25 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Material(
-            color: AppColors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              side: BorderSide(
-                color: _agreed ? AppColors.botanicalGreen : AppColors.stone,
+          LiquidCard(
+            child: Material(
+              color: AppColors.glassCard,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                side: BorderSide(
+                  color: _agreed ? AppColors.botanicalGreen : AppColors.stone,
+                ),
               ),
-            ),
-            child: CheckboxListTile(
-              value: _agreed,
-              onChanged: (v) => setState(() => _agreed = v ?? false),
-              activeColor: AppColors.botanicalGreen,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(
-                'I have read and agree to the Terms of use (version '
-                '${Legal.termsVersion}).',
-                style: AppTypography.bodyMedium,
+              child: CheckboxListTile(
+                value: _agreed,
+                onChanged: (v) => setState(() => _agreed = v ?? false),
+                activeColor: AppColors.botanicalGreen,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  'I have read and agree to the Terms of use (version '
+                  '${Legal.termsVersion}).',
+                  style: AppTypography.bodyMedium,
+                ),
               ),
             ),
           ),
@@ -151,7 +156,9 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
               padding: const EdgeInsets.only(top: AppSpacing.sm),
               child: Text(
                 _error!,
-                style: AppTypography.bodySmall.copyWith(color: AppColors.charcoal),
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.charcoal,
+                ),
               ),
             ),
         ],

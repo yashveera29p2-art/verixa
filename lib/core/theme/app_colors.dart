@@ -19,6 +19,11 @@ abstract final class AppColors {
   /// Borders, dividers, separators.
   static const stone = Color(0xFFD9D4C9);
 
+  /// Frosted glass cards and fields: white at 52%, so the ivory page and
+  /// the falling leaves show through softly. Use instead of solid [white]
+  /// for cards (solid white stays for logos and the resume page).
+  static const glassCard = Color(0x85FFFFFF);
+
   /// Secondary backgrounds, subtle highlights, inactive states.
   static const softSage = Color(0xFFA8B8AA);
 

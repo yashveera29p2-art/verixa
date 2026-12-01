@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+
+import 'package:verixa/core/widgets/liquid_glass.dart';
+
+import '../../../core/widgets/glass_title_bar.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -54,129 +59,110 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: profile.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.botanicalGreen),
-          ),
-          error: (_, _) => Padding(
-            padding: const EdgeInsets.all(AppSpacing.pageGutter),
-            child: Text(
-              'Couldn’t load your profile. Check your connection.',
-              style: AppTypography.bodyLarge.copyWith(
-                color: AppColors.mutedText,
+        child: GlassTitleBar(
+          title: 'Profile',
+          child: profile.when(
+            loading: () => const Center(
+              child: CircularProgressIndicator(color: AppColors.botanicalGreen),
+            ),
+            error: (_, _) => Padding(
+              padding: const EdgeInsets.all(AppSpacing.pageGutter),
+              child: Text(
+                'Couldn’t load your profile. Check your connection.',
+                style: AppTypography.bodyLarge.copyWith(
+                  color: AppColors.mutedText,
+                ),
               ),
             ),
-          ),
-          data: (data) => ListView(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.pageGutter,
-              AppSpacing.md,
-              AppSpacing.pageGutter,
-              navInset + AppSpacing.lg,
-            ),
-            children: staggered([
-              if (data != null) ...[
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Builder(
-                    key: TourKeys.profileAbout,
-                    builder: (button) => _AboutCapsule(
-                      onTap: () => showAboutPanel(
-                        button,
-                        name: data.contact.fullName,
-                        phone: phone,
-                        gmail: ref
-                            .read(currentUserProvider)
-                            ?.providerData
-                            .where((p) => p.providerId == 'google.com')
-                            .map((p) => p.email)
-                            .nonNulls
-                            .firstOrNull,
+            data: (data) => ListView(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.pageGutter,
+                AppSpacing.md,
+                AppSpacing.pageGutter,
+                navInset + AppSpacing.lg,
+              ),
+              children: [
+                if (data != null) ...[
+                  // About on the left, Sign out on the right.
+                  Row(
+                    children: [
+                      Builder(
+                        key: TourKeys.profileAbout,
+                        builder: (button) => _AboutCapsule(
+                          onTap: () => showAboutPanel(
+                            button,
+                            name: data.contact.fullName,
+                            phone: phone,
+                            gmail: ref
+                                .read(currentUserProvider)
+                                ?.providerData
+                                .where((p) => p.providerId == 'google.com')
+                                .map((p) => p.email)
+                                .nonNulls
+                                .firstOrNull,
+                          ),
+                        ),
                       ),
-                    ),
+                      const Spacer(),
+                      Builder(
+                        builder: (button) =>
+                            _SignOutButton(onTap: () => _signOut(button, ref)),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                _Header(data: data, phone: phone),
-                const SizedBox(height: AppSpacing.lg),
-                PageTour(name: 'profile', steps: () => TourKeys.profile),
-                CompletionCard(
-                  key: TourKeys.profileProgress,
-                  completion: data.completion,
-                  completedCount: data.completedCoreCount,
-                  next: data.nextIncomplete,
-                  onContinue: () => context.push(
-                    AppRoutes.profileEdit(
-                      data.nextIncomplete!.id,
-                      guided: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  'YOUR PROFILE',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: AppColors.mutedText,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                for (final section in ProfileSection.values) ...[
-                  SectionTile(
-                    section: section,
-                    isComplete: data.isComplete(section),
-                    summary: data.summaryFor(section),
-                    onTap: () =>
-                        context.push(AppRoutes.profileEdit(section.id)),
+                  const SizedBox(height: AppSpacing.xs),
+                  _Header(data: data, phone: phone),
+                  const SizedBox(height: AppSpacing.lg),
+                  PageTour(name: 'profile', steps: () => TourKeys.profile),
+                  // Most-used first: resumes and histories.
+                  const _Label('RESUMES'),
+                  _LinkTile(
+                    icon: Icons.description_outlined,
+                    title: 'My resumes',
+                    subtitle:
+                        'Tailored versions, PDF/Word export, cover letters',
+                    onTap: () => context.push(AppRoutes.resumes),
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                _RecruiterSection(key: TourKeys.profileRecruiters),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'RESUMES',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: AppColors.mutedText,
+                  _LinkTile(
+                    icon: Icons.history,
+                    title: 'Scan history',
+                    subtitle: 'Past security scans and ATS scores',
+                    onTap: () => context.push(AppRoutes.scanHistory),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _LinkTile(
-                  icon: Icons.upload_file_outlined,
-                  title: 'Import from a resume',
-                  subtitle: 'Fill your profile from an old PDF or DOCX',
-                  onTap: () => context.push(AppRoutes.resumeImport),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _LinkTile(
-                  icon: Icons.description_outlined,
-                  title: 'My resumes',
-                  subtitle: 'Tailored versions, PDF/Word export, cover letters',
-                  onTap: () => context.push(AppRoutes.resumes),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _LinkTile(
-                  icon: Icons.history,
-                  title: 'Scan history',
-                  subtitle: 'Past security scans and ATS scores',
-                  onTap: () => context.push(AppRoutes.scanHistory),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _LinkTile(
-                  icon: Icons.compare_arrows,
-                  title: 'Match history',
-                  subtitle: 'Job descriptions you’ve matched against',
-                  onTap: () => context.push(AppRoutes.matchHistory),
-                ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _LinkTile(
+                    icon: Icons.compare_arrows,
+                    title: 'Match history',
+                    subtitle: 'Job descriptions you’ve matched against',
+                    onTap: () => context.push(AppRoutes.matchHistory),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  _ProfileSections(data: data),
+                  const SizedBox(height: AppSpacing.md),
+                  _RecruiterSection(key: TourKeys.profileRecruiters),
+                  const SizedBox(height: AppSpacing.md),
+                  _LinkTile(
+                    icon: Icons.upload_file_outlined,
+                    title: 'Import from a resume',
+                    subtitle: 'Fill your profile from an old PDF or DOCX',
+                    onTap: () => context.push(AppRoutes.resumeImport),
+                  ),
+                ],
+                // A way out even if the profile can't load (normally Sign
+                // out is in About).
+                if (data == null) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  Builder(
+                    builder: (button) => AppButton(
+                      label: 'Sign out',
+                      style: AppButtonStyle.outlined,
+                      onPressed: () => _signOut(button, ref),
+                    ),
+                  ),
+                ],
               ],
-              const SizedBox(height: AppSpacing.lg),
-              Builder(
-                builder: (button) => AppButton(
-                  label: 'Sign out',
-                  style: AppButtonStyle.outlined,
-                  onPressed: () => _signOut(button, ref),
-                ),
-              ),
-            ]),
+            ),
           ),
         ),
       ),
@@ -231,35 +217,39 @@ class _LinkTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PressScale(
-      child: Material(
-        color: AppColors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(color: AppColors.stone),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                Icon(icon, color: AppColors.botanicalGreen),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: AppTypography.labelLarge.copyWith(fontSize: 16),
-                      ),
-                      Text(subtitle, style: AppTypography.bodySmall),
-                    ],
+      child: LiquidCard(
+        child: Material(
+          color: AppColors.glassCard,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            side: const BorderSide(color: AppColors.stone),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  Icon(icon, color: AppColors.botanicalGreen),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: AppTypography.labelLarge.copyWith(
+                            fontSize: 16,
+                          ),
+                        ),
+                        Text(subtitle, style: AppTypography.bodySmall),
+                      ],
+                    ),
                   ),
-                ),
-                const Icon(Icons.chevron_right, color: AppColors.softSage),
-              ],
+                  const Icon(Icons.chevron_right, color: AppColors.softSage),
+                ],
+              ),
             ),
           ),
         ),
@@ -314,6 +304,39 @@ class _AboutCapsule extends StatelessWidget {
   }
 }
 
+/// Round glass button with a door-and-arrow icon, top right of Profile.
+class _SignOutButton extends StatelessWidget {
+  const _SignOutButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Sign out',
+      child: Semantics(
+        button: true,
+        label: 'Sign out',
+        excludeSemantics: true,
+        child: PressScale(
+          child: GlassPill(
+            child: InkWell(
+              onTap: onTap,
+              child: const Padding(
+                padding: EdgeInsets.all(AppSpacing.xs + 2),
+                child: Icon(
+                  Icons.logout_rounded,
+                  size: 20,
+                  color: AppColors.botanicalGreen,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Work style quiz and "Visible to recruiters".
 class _RecruiterSection extends ConsumerWidget {
@@ -330,13 +353,19 @@ class _RecruiterSection extends ConsumerWidget {
           .setVisible(uid, on, profile, ws.traits)
           .timeout(const Duration(seconds: 15));
       if (on && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Approved recruiters can now find your profile.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Approved recruiters can now find your profile.'),
+          ),
+        );
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Couldn’t update. Check your connection.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Couldn’t update. Check your connection.'),
+          ),
+        );
       }
     }
   }
@@ -355,32 +384,41 @@ class _RecruiterSection extends ConsumerWidget {
         const SizedBox(height: AppSpacing.sm),
         _LinkTile(
           icon: Icons.psychology_outlined,
-          title: ws.taken ? 'Work style: ${ws.summary}' : 'Take the work-style quiz',
+          title: ws.taken
+              ? 'Work style: ${ws.summary}'
+              : 'Take the work-style quiz',
           subtitle: ws.taken
               ? 'Retake any time · used to match you with teams'
               : '2 minutes · helps recruiters see how you like to work',
           onTap: () => context.push(AppRoutes.workStyle),
         ),
         const SizedBox(height: AppSpacing.sm),
-        Material(
-          color: AppColors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            side: const BorderSide(color: AppColors.stone),
-          ),
-          child: SwitchListTile(
-            value: ws.visible,
-            onChanged: (on) => _toggle(context, ref, on),
-            activeThumbColor: AppColors.botanicalGreen,
-            secondary: const Icon(Icons.visibility_outlined, color: AppColors.botanicalGreen),
-            title: Text('Visible to recruiters',
-                style: AppTypography.labelLarge.copyWith(fontSize: 16)),
-            subtitle: Text(
-              ws.visible
-                  ? 'Approved recruiters can see your skills, projects, '
-                      'education and work style (not your phone number).'
-                  : 'Off: recruiters can’t find you.',
-              style: AppTypography.bodySmall,
+        LiquidCard(
+          child: Material(
+            color: AppColors.glassCard,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              side: const BorderSide(color: AppColors.stone),
+            ),
+            child: SwitchListTile(
+              value: ws.visible,
+              onChanged: (on) => _toggle(context, ref, on),
+              activeThumbColor: AppColors.botanicalGreen,
+              secondary: const Icon(
+                Icons.visibility_outlined,
+                color: AppColors.botanicalGreen,
+              ),
+              title: Text(
+                'Visible to recruiters',
+                style: AppTypography.labelLarge.copyWith(fontSize: 16),
+              ),
+              subtitle: Text(
+                ws.visible
+                    ? 'Approved recruiters can see your skills, projects, '
+                          'education and work style (not your phone number).'
+                    : 'Off: recruiters can’t find you.',
+                style: AppTypography.bodySmall,
+              ),
             ),
           ),
         ),
@@ -393,6 +431,145 @@ class _RecruiterSection extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.admin),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Small grey section label, e.g. "RESUMES".
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: Text(
+      text,
+      style: AppTypography.labelMedium.copyWith(color: AppColors.mutedText),
+    ),
+  );
+}
+
+/// The profile sections. While the profile is incomplete: the green
+/// progress card and every section row. Once complete: one green card
+/// that opens to show the rows.
+class _ProfileSections extends StatefulWidget {
+  const _ProfileSections({required this.data});
+
+  final ProfileData data;
+
+  @override
+  State<_ProfileSections> createState() => _ProfileSectionsState();
+}
+
+class _ProfileSectionsState extends State<_ProfileSections> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
+    final complete = data.nextIncomplete == null;
+    final rows = Column(
+      children: [
+        for (final section in ProfileSection.values) ...[
+          SectionTile(
+            section: section,
+            isComplete: data.isComplete(section),
+            summary: data.summaryFor(section),
+            onTap: () => context.push(AppRoutes.profileEdit(section.id)),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+      ],
+    );
+
+    if (!complete) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CompletionCard(
+            key: TourKeys.profileProgress,
+            completion: data.completion,
+            completedCount: data.completedCoreCount,
+            next: data.nextIncomplete,
+            onContinue: () => context.push(
+              AppRoutes.profileEdit(data.nextIncomplete!.id, guided: true),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const _Label('YOUR PROFILE'),
+          rows,
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Label('YOUR PROFILE'),
+        PressScale(
+          child: Material(
+            key: TourKeys.profileProgress,
+            color: AppColors.botanicalGreen,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              onTap: () => setState(() => _open = !_open),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  children: [
+                    const Icon(Icons.verified_outlined, color: AppColors.ivory),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Profile complete',
+                            style: AppTypography.labelLarge.copyWith(
+                              color: AppColors.ivory,
+                            ),
+                          ),
+                          Text(
+                            _open
+                                ? 'Tap a section to edit it'
+                                : 'All ${ProfileSection.core.length} core '
+                                      'sections done · tap to view or edit',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.ivory.withValues(alpha: 0.8),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: _open ? 0.5 : 0,
+                      duration: AppMotion.medium,
+                      child: const Icon(
+                        Icons.expand_more_rounded,
+                        color: AppColors.ivory,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: AppMotion.page,
+          curve: AppMotion.enter,
+          alignment: Alignment.topCenter,
+          child: _open
+              ? Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: rows,
+                )
+              : const SizedBox(width: double.infinity),
+        ),
       ],
     );
   }

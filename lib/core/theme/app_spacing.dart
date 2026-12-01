@@ -40,8 +40,16 @@ abstract final class AppSizes {
   /// (add the system bottom inset on top of this).
   static const double navBarHeight = navPillHeight + navPillGap + 8;
 
-  /// The centre scan button inside the pill.
-  static const double navCentreButton = 52;
+  /// The centre scan button inside the pill, with its "Resume" label below.
+  static const double navCentreButton = 40;
+  static const double navCentreLabel = 13;
+
+  /// How far the centre circle sits above the pill's middle (the label
+  /// takes the space below it).
+  static const double navCentreLift = (2 + navCentreLabel) / 2 + navCentreRaise;
+
+  /// The centre button is nudged up so its label lines up with the others.
+  static const double navCentreRaise = 3;
   static const double navIcon = 24;
 
   /// Background blur strength behind the glass.

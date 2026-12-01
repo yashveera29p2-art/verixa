@@ -35,19 +35,41 @@ class _Q {
 const _questions = [
   _Q('I enjoy working on tasks with others more than alone.', Trait.teamwork),
   _Q('When a teammate is stuck, I stop to help them.', Trait.teamwork),
-  _Q('I prefer that others don’t depend on my part of the work.', Trait.teamwork, reverse: true),
+  _Q(
+    'I prefer that others don’t depend on my part of the work.',
+    Trait.teamwork,
+    reverse: true,
+  ),
   _Q('I finish what I start, even when it gets boring.', Trait.ownership),
-  _Q('If something breaks in my work, I fix it without being asked.', Trait.ownership),
-  _Q('I wait for someone to tell me what to do next.', Trait.ownership, reverse: true),
+  _Q(
+    'If something breaks in my work, I fix it without being asked.',
+    Trait.ownership,
+  ),
+  _Q(
+    'I wait for someone to tell me what to do next.',
+    Trait.ownership,
+    reverse: true,
+  ),
   _Q('I plan my work before I start.', Trait.structure),
   _Q('I double-check details before I submit something.', Trait.structure),
   _Q('My notes and files are usually messy.', Trait.structure, reverse: true),
-  _Q('I can explain a technical idea to someone non-technical.', Trait.communication),
+  _Q(
+    'I can explain a technical idea to someone non-technical.',
+    Trait.communication,
+  ),
   _Q('I speak up in meetings or class discussions.', Trait.communication),
-  _Q('I find it hard to write clear messages or emails.', Trait.communication, reverse: true),
+  _Q(
+    'I find it hard to write clear messages or emails.',
+    Trait.communication,
+    reverse: true,
+  ),
   _Q('I like trying new tools and ways of working.', Trait.adaptability),
   _Q('Sudden changes of plan don’t bother me much.', Trait.adaptability),
-  _Q('I get stressed when I have to learn something new quickly.', Trait.adaptability, reverse: true),
+  _Q(
+    'I get stressed when I have to learn something new quickly.',
+    Trait.adaptability,
+    reverse: true,
+  ),
 ];
 
 /// Quiz results and recruiter visibility, from `users/{uid}`.
@@ -62,7 +84,8 @@ class WorkStyle {
 
   /// The two strongest traits, e.g. "Ownership · Structure".
   String get summary {
-    final top = traits.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final top = traits.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
     return top.take(2).map((e) => Trait.values.byName(e.key).label).join(' · ');
   }
 }
@@ -70,14 +93,22 @@ class WorkStyle {
 final workStyleProvider = StreamProvider<WorkStyle>((ref) {
   final uid = ref.watch(currentUserProvider)?.uid;
   if (uid == null) return Stream.value(const WorkStyle());
-  return ref.watch(firestoreProvider).collection('users').doc(uid).snapshots().map((s) {
-    final d = s.data() ?? const {};
-    final t = (d['workStyle'] as Map?)?['traits'] as Map?;
-    return WorkStyle(
-      traits: {for (final e in (t ?? const {}).entries) e.key as String: (e.value as num).toDouble()},
-      visible: d['visibleToRecruiters'] == true,
-    );
-  });
+  return ref
+      .watch(firestoreProvider)
+      .collection('users')
+      .doc(uid)
+      .snapshots()
+      .map((s) {
+        final d = s.data() ?? const {};
+        final t = (d['workStyle'] as Map?)?['traits'] as Map?;
+        return WorkStyle(
+          traits: {
+            for (final e in (t ?? const {}).entries)
+              e.key as String: (e.value as num).toDouble(),
+          },
+          visible: d['visibleToRecruiters'] == true,
+        );
+      });
 });
 
 /// Writes / removes the student's card that recruiters can see.
@@ -86,10 +117,15 @@ class CandidateSync {
 
   final FirebaseFirestore _db;
 
-  Future<void> setVisible(String uid, bool visible, ProfileData? profile,
-      Map<String, double> traits) async {
-    await _db.collection('users').doc(uid).set(
-        {'visibleToRecruiters': visible}, SetOptions(merge: true));
+  Future<void> setVisible(
+    String uid,
+    bool visible,
+    ProfileData? profile,
+    Map<String, double> traits,
+  ) async {
+    await _db.collection('users').doc(uid).set({
+      'visibleToRecruiters': visible,
+    }, SetOptions(merge: true));
     if (!visible || profile == null) {
       await _db.collection('candidates').doc(uid).delete();
       return;
@@ -105,13 +141,24 @@ class CandidateSync {
       'degree': s.degree,
       'branch': s.branch,
       'graduationYear': s.graduationYear,
-      'city': [p.contact.city, p.contact.state].where((x) => x.isNotEmpty).join(', '),
-      'targetRole': p.careerGoal.targetRole.isNotEmpty ? p.careerGoal.targetRole : s.targetRole,
+      'city': [
+        p.contact.city,
+        p.contact.state,
+      ].where((x) => x.isNotEmpty).join(', '),
+      'targetRole': p.careerGoal.targetRole.isNotEmpty
+          ? p.careerGoal.targetRole
+          : s.targetRole,
       'skills': [...p.skills.technical, ...p.skills.tools].take(30).toList(),
-      'projectTitles': p.projects.map((x) => x.title).where((x) => x.isNotEmpty).take(8).toList(),
-      'links': [p.contact.linkedin, p.contact.github, p.contact.portfolio]
+      'projectTitles': p.projects
+          .map((x) => x.title)
           .where((x) => x.isNotEmpty)
+          .take(8)
           .toList(),
+      'links': [
+        p.contact.linkedin,
+        p.contact.github,
+        p.contact.portfolio,
+      ].where((x) => x.isNotEmpty).toList(),
       'traits': traits,
       'matchProfile': matchProfileJson(p),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -119,15 +166,17 @@ class CandidateSync {
   }
 }
 
-final candidateSyncProvider =
-    Provider<CandidateSync>((ref) => CandidateSync(ref.watch(firestoreProvider)));
+final candidateSyncProvider = Provider<CandidateSync>(
+  (ref) => CandidateSync(ref.watch(firestoreProvider)),
+);
 
 /// 15 statements, 1–5 agreement, 2 minutes.
 class WorkStyleQuizScreen extends ConsumerStatefulWidget {
   const WorkStyleQuizScreen({super.key});
 
   @override
-  ConsumerState<WorkStyleQuizScreen> createState() => _WorkStyleQuizScreenState();
+  ConsumerState<WorkStyleQuizScreen> createState() =>
+      _WorkStyleQuizScreenState();
 }
 
 class _WorkStyleQuizScreenState extends ConsumerState<WorkStyleQuizScreen> {
@@ -145,7 +194,7 @@ class _WorkStyleQuizScreenState extends ConsumerState<WorkStyleQuizScreen> {
         e.key.name: e.value.isEmpty
             ? 50
             : ((e.value.reduce((a, b) => a + b) / e.value.length - 1) / 4 * 100)
-                .roundToDouble(),
+                  .roundToDouble(),
     };
   }
 
@@ -155,21 +204,34 @@ class _WorkStyleQuizScreenState extends ConsumerState<WorkStyleQuizScreen> {
     setState(() => _saving = true);
     final traits = _score();
     try {
-      await ref.read(firestoreProvider).collection('users').doc(user.uid).set({
-        'workStyle': {'traits': traits, 'takenAt': FieldValue.serverTimestamp()},
-      }, SetOptions(merge: true)).timeout(const Duration(seconds: 15));
+      await ref
+          .read(firestoreProvider)
+          .collection('users')
+          .doc(user.uid)
+          .set({
+            'workStyle': {
+              'traits': traits,
+              'takenAt': FieldValue.serverTimestamp(),
+            },
+          }, SetOptions(merge: true))
+          .timeout(const Duration(seconds: 15));
       // Keep the recruiter card current if the student is visible.
       final ws = ref.read(workStyleProvider).value;
       final profile = ref.read(profileDataProvider).value;
       if (ws?.visible == true && profile != null) {
-        await ref.read(candidateSyncProvider).publish(user.uid, profile, traits);
+        await ref
+            .read(candidateSyncProvider)
+            .publish(user.uid, profile, traits);
       }
       if (mounted) context.pop();
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Couldn’t save. Check your connection.')));
+          const SnackBar(
+            content: Text('Couldn’t save. Check your connection.'),
+          ),
+        );
       }
     }
   }
@@ -181,27 +243,42 @@ class _WorkStyleQuizScreenState extends ConsumerState<WorkStyleQuizScreen> {
       appBar: AppBar(backgroundColor: Colors.transparent),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(
-            AppSpacing.pageGutter, 0, AppSpacing.pageGutter, AppSpacing.md),
+          AppSpacing.pageGutter,
+          0,
+          AppSpacing.pageGutter,
+          AppSpacing.md,
+        ),
         child: AppButton(
-          label: done ? 'See my work style' : '${_answers.length} of ${_questions.length} answered',
+          label: done
+              ? 'See my work style'
+              : '${_answers.length} of ${_questions.length} answered',
           isLoading: _saving,
           onPressed: done ? _save : null,
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-            AppSpacing.pageGutter, 0, AppSpacing.pageGutter, AppSpacing.xl),
+          AppSpacing.pageGutter,
+          0,
+          AppSpacing.pageGutter,
+          AppSpacing.xl,
+        ),
         children: [
           Text('Your work style', style: AppTypography.displayMedium),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'How much do you agree? There are no right answers. Recruiters '
             'only see the result if you turn on “Visible to recruiters”.',
-            style: AppTypography.bodyMedium.copyWith(color: AppColors.mutedText),
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.mutedText,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           for (var i = 0; i < _questions.length; i++) ...[
-            Text('${i + 1}. ${_questions[i].text}', style: AppTypography.bodyLarge),
+            Text(
+              '${i + 1}. ${_questions[i].text}',
+              style: AppTypography.bodyLarge,
+            ),
             const SizedBox(height: AppSpacing.xs),
             Row(
               children: [
@@ -218,10 +295,12 @@ class _WorkStyleQuizScreenState extends ConsumerState<WorkStyleQuizScreen> {
                         onSelected: (_) => setState(() => _answers[i] = v),
                         showCheckmark: false,
                         selectedColor: AppColors.botanicalGreen,
-                        backgroundColor: AppColors.white,
+                        backgroundColor: AppColors.glassCard,
                         side: const BorderSide(color: AppColors.stone),
                         labelStyle: AppTypography.labelLarge.copyWith(
-                          color: _answers[i] == v ? AppColors.ivory : AppColors.charcoal,
+                          color: _answers[i] == v
+                              ? AppColors.ivory
+                              : AppColors.charcoal,
                         ),
                       ),
                     ),
@@ -260,7 +339,10 @@ class TraitBars extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(
               children: [
-                SizedBox(width: 108, child: Text(t.label, style: AppTypography.bodySmall)),
+                SizedBox(
+                  width: 108,
+                  child: Text(t.label, style: AppTypography.bodySmall),
+                ),
                 Expanded(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(4),
@@ -274,8 +356,11 @@ class TraitBars extends StatelessWidget {
                 ),
                 SizedBox(
                   width: 36,
-                  child: Text('${(traits[t.name] ?? 0).round()}',
-                      textAlign: TextAlign.end, style: AppTypography.bodySmall),
+                  child: Text(
+                    '${(traits[t.name] ?? 0).round()}',
+                    textAlign: TextAlign.end,
+                    style: AppTypography.bodySmall,
+                  ),
                 ),
               ],
             ),

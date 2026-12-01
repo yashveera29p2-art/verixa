@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-
 /// Motion tokens: one timing and easing language for the whole app.
 ///
 /// Calm and quick, never bouncy: pages settle in ~320 ms, small feedback
@@ -20,6 +19,12 @@ abstract final class AppMotion {
   /// Decelerating ease for things arriving; gentle ease for leaving.
   static const enter = Curves.easeOutCubic;
   static const exit = Curves.easeInCubic;
+
+  /// Glass panels (About, confirmations) growing out of their button.
+  static const bubble = Duration(milliseconds: 480);
+
+  /// Fast start, then a soft 4% overshoot that settles, like a bubble.
+  static const bubbleCurve = Cubic(0.2, 0.95, 0.3, 1.08);
 
   /// How far a pressed card or button shrinks.
   static const pressScale = 0.96;
@@ -74,7 +79,9 @@ class VerixaPageTransitionsBuilder extends PageTransitionsBuilder {
               begin: const Offset(0, 0.035),
               end: Offset.zero,
             ).animate(incoming),
-            child: child,
+            // The page is drawn once and moved as a picture while it
+            // slides, instead of being repainted every frame.
+            child: RepaintBoundary(child: child),
           ),
         ),
       ),
@@ -104,9 +111,14 @@ class _PressScaleState extends State<PressScale>
     duration: const Duration(milliseconds: 110),
     reverseDuration: const Duration(milliseconds: 380),
   );
-  late final _scale = Tween<double>(begin: 1, end: AppMotion.pressScale).animate(
-    CurvedAnimation(parent: _c, curve: Curves.easeOut, reverseCurve: Curves.elasticOut),
-  );
+  late final _scale = Tween<double>(begin: 1, end: AppMotion.pressScale)
+      .animate(
+        CurvedAnimation(
+          parent: _c,
+          curve: Curves.easeOut,
+          reverseCurve: Curves.elasticOut,
+        ),
+      );
   bool _down = false;
 
   void _press() {
@@ -160,10 +172,15 @@ class FadeThroughStack extends StatefulWidget {
 
 class _FadeThroughStackState extends State<FadeThroughStack>
     with SingleTickerProviderStateMixin {
-  late final _controller =
-      AnimationController(vsync: this, duration: AppMotion.page, value: 1);
-  late final _curve =
-      CurvedAnimation(parent: _controller, curve: AppMotion.enter);
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: AppMotion.page,
+    value: 1,
+  );
+  late final _curve = CurvedAnimation(
+    parent: _controller,
+    curve: AppMotion.enter,
+  );
   double _direction = 1;
 
   @override
@@ -183,87 +200,23 @@ class _FadeThroughStackState extends State<FadeThroughStack>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _curve,
-      builder: (context, child) {
-        final t = _curve.value;
-        return Opacity(
-          opacity: t,
-          child: Transform.translate(
+    // FadeTransition and a cached child: only a layer changes each frame,
+    // nothing inside the tab is rebuilt or repainted.
+    return FadeTransition(
+      opacity: _curve,
+      child: AnimatedBuilder(
+        animation: _curve,
+        builder: (context, child) {
+          final t = _curve.value;
+          return Transform.translate(
             offset: Offset(28 * _direction * (1 - t), 0),
             child: Transform.scale(scale: 0.98 + 0.02 * t, child: child),
-          ),
-        );
-      },
-      child: IndexedStack(index: widget.index, children: widget.children),
-    );
-  }
-}
-
-/// Fades and lifts its child into place when it first appears, starting
-/// [index] steps after the first one, so lists and page sections arrive
-/// one after another instead of all at once.
-class StaggeredEntrance extends StatefulWidget {
-  const StaggeredEntrance({
-    super.key,
-    required this.index,
-    required this.child,
-    this.initialDelay = Duration.zero,
-  });
-
-  final int index;
-  final Widget child;
-
-  /// Extra wait before the first item (e.g. to let a page transition land).
-  final Duration initialDelay;
-
-  static const step = Duration(milliseconds: 55);
-  static const maxSteps = 8;
-
-  @override
-  State<StaggeredEntrance> createState() => _StaggeredEntranceState();
-}
-
-class _StaggeredEntranceState extends State<StaggeredEntrance>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 420));
-  late final _curve = CurvedAnimation(parent: _c, curve: AppMotion.enter);
-
-  @override
-  void initState() {
-    super.initState();
-    final steps = widget.index.clamp(0, StaggeredEntrance.maxSteps);
-    Future.delayed(widget.initialDelay + StaggeredEntrance.step * steps, () {
-      if (mounted) _c.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _curve,
-      builder: (context, child) => Opacity(
-        opacity: _curve.value,
-        child: Transform.translate(
-          offset: Offset(0, 18 * (1 - _curve.value)),
-          child: child,
+          );
+        },
+        child: RepaintBoundary(
+          child: IndexedStack(index: widget.index, children: widget.children),
         ),
       ),
-      child: widget.child,
     );
   }
 }
-
-/// Wraps each widget in a [StaggeredEntrance], in order — for a page's
-/// list of sections: `ListView(children: staggered([...]))`.
-List<Widget> staggered(List<Widget> children) => [
-      for (var i = 0; i < children.length; i++)
-        StaggeredEntrance(index: i, child: children[i]),
-    ];

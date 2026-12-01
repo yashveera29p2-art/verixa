@@ -53,28 +53,22 @@ class AuthPage extends StatelessWidget {
                       if (eyebrow != null) ...[
                         Text(
                           eyebrow!.toUpperCase(),
-                          style: AppTypography.labelMedium
-                              .copyWith(color: AppColors.botanicalGreen),
+                          style: AppTypography.labelMedium.copyWith(
+                            color: AppColors.botanicalGreen,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
                       ],
-                      // Each block arrives a moment after the previous one.
-                      StaggeredEntrance(
-                        index: 0,
-                        child: Text(title, style: AppTypography.headlineLarge),
-                      ),
+                      Text(title, style: AppTypography.headlineLarge),
                       const SizedBox(height: AppSpacing.xs),
-                      StaggeredEntrance(
-                        index: 1,
-                        child: DefaultTextStyle.merge(
-                          style: AppTypography.bodyLarge
-                              .copyWith(color: AppColors.mutedText),
-                          child: subtitle,
+                      DefaultTextStyle.merge(
+                        style: AppTypography.bodyLarge.copyWith(
+                          color: AppColors.mutedText,
                         ),
+                        child: subtitle,
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      for (var i = 0; i < children.length; i++)
-                        StaggeredEntrance(index: i + 2, child: children[i]),
+                      ...children,
                     ],
                   ),
                 ),
@@ -86,10 +80,7 @@ class AuthPage extends StatelessWidget {
                   AppSpacing.pageGutter,
                   AppSpacing.md,
                 ),
-                child: StaggeredEntrance(
-                  index: children.length + 2,
-                  child: bottom,
-                ),
+                child: bottom,
               ),
             ],
           ),
@@ -118,14 +109,18 @@ class InlineError extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.error_outline,
-                      size: 18, color: AppColors.charcoal),
+                  const Icon(
+                    Icons.error_outline,
+                    size: 18,
+                    color: AppColors.charcoal,
+                  ),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
                       text,
-                      style: AppTypography.bodyMedium
-                          .copyWith(color: AppColors.charcoal),
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.charcoal,
+                      ),
                     ),
                   ),
                 ],

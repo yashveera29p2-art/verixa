@@ -52,7 +52,7 @@ class ChipWrap extends StatelessWidget {
               vertical: AppSpacing.xs - 2,
             ),
             decoration: BoxDecoration(
-              color: AppColors.white,
+              color: AppColors.glassCard,
               borderRadius: BorderRadius.circular(AppRadius.sm),
               border: Border.all(color: AppColors.stone),
             ),

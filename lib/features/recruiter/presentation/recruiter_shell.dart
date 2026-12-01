@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../../../app/tour_keys.dart';
 import '../../../core/widgets/glass_nav_bar.dart';
+import '../../../core/widgets/glass_status_bar.dart';
 import '../../legal/tour_runner.dart';
 
 /// Recruiter tabs (Find talent, My jobs) with "Post a job" in the centre,
@@ -32,7 +33,15 @@ class _RecruiterShellState extends ConsumerState<RecruiterShell> {
   void _replay() {
     widget.navigationShell.goBranch(0);
     Future.delayed(const Duration(milliseconds: 400), () {
-      if (mounted) maybeRunTour(context, ref, 'recruiter', TourKeys.recruiter, force: true);
+      if (mounted) {
+        maybeRunTour(
+          context,
+          ref,
+          'recruiter',
+          TourKeys.recruiter,
+          force: true,
+        );
+      }
     });
   }
 
@@ -53,7 +62,9 @@ class _RecruiterShellState extends ConsumerState<RecruiterShell> {
         },
         child: Scaffold(
           extendBody: true,
-          body: widget.navigationShell,
+          body: Stack(
+            children: [widget.navigationShell, const GlassStatusBar()],
+          ),
           bottomNavigationBar: GlassNavBar(
             currentIndex: widget.navigationShell.currentIndex,
             onTap: (i) => widget.navigationShell.goBranch(

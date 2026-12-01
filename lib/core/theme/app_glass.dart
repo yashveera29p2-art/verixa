@@ -3,8 +3,6 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import 'app_colors.dart';
-
 /// Glass settings. iPhones (the native app and the web app in Safari) get a
 /// richer "liquid glass lite": stronger, more saturated blur, a clearer
 /// fill and a light edge shine. Android keeps the calmer frosting.
@@ -18,12 +16,14 @@ abstract final class AppGlass {
       kIsWeb && Uri.base.queryParameters['look'] == 'ios';
 
   /// Backdrop filter for a glass surface with base blur [sigma].
-  static ImageFilter filter(double sigma) {
+  /// [vivid] gives any platform the richer, saturated "liquid" look (used
+  /// for the always-visible nav bar).
+  static ImageFilter filter(double sigma, {bool vivid = false}) {
     final blur = ImageFilter.blur(
       sigmaX: isApple ? sigma * 1.25 : sigma,
       sigmaY: isApple ? sigma * 1.25 : sigma,
     );
-    if (!isApple) return blur;
+    if (!isApple && !vivid) return blur;
     // Like iOS materials: colours behind the glass come through richer.
     return ImageFilter.compose(outer: _saturate, inner: blur);
   }
@@ -53,79 +53,25 @@ abstract final class AppGlass {
 /// shows [child] on the web where live blur is too slow (see
 /// [AppGlass.liveBlur]).
 class GlassBlur extends StatelessWidget {
-  const GlassBlur({super.key, required this.sigma, required this.child});
+  const GlassBlur({
+    super.key,
+    required this.sigma,
+    required this.child,
+    this.vivid = false,
+  });
 
   final double sigma;
   final Widget child;
 
+  /// Richer colours through the glass (see [AppGlass.filter]).
+  final bool vivid;
+
   @override
   Widget build(BuildContext context) {
     if (!AppGlass.liveBlur) return child;
-    return BackdropFilter(filter: AppGlass.filter(sigma), child: child);
-  }
-}
-
-/// The light catching a glass edge: a thin bright line strongest at the top
-/// left, fading round the sides, with a softer echo at the bottom right.
-/// Only drawn on iPhone; elsewhere it's an empty box.
-class SpecularRim extends StatelessWidget {
-  const SpecularRim({super.key, required this.radius, this.strength = 1});
-
-  final double radius;
-  final double strength;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!AppGlass.isApple) return const SizedBox.shrink();
-    return IgnorePointer(
-      child: CustomPaint(
-        painter: _SpecularPainter(radius, strength),
-        size: Size.infinite,
-      ),
+    return BackdropFilter(
+      filter: AppGlass.filter(sigma, vivid: vivid),
+      child: child,
     );
   }
-}
-
-class _SpecularPainter extends CustomPainter {
-  _SpecularPainter(this.radius, this.strength);
-
-  final double radius;
-  final double strength;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(1.4);
-    final r = RRect.fromRectAndRadius(rect, Radius.circular(radius - 1.4));
-    final white = AppColors.white;
-    final shine = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          white.withValues(alpha: 0.95 * strength),
-          white.withValues(alpha: 0.15 * strength),
-          white.withValues(alpha: 0.0),
-          white.withValues(alpha: 0.45 * strength),
-        ],
-        stops: const [0, 0.35, 0.6, 1],
-      ).createShader(rect);
-    canvas.drawRRect(r, shine);
-    // Soft inner glow under the top edge.
-    final glow = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.center,
-        colors: [
-          white.withValues(alpha: 0.28 * strength),
-          white.withValues(alpha: 0),
-        ],
-      ).createShader(rect);
-    canvas.drawRRect(r, glow);
-  }
-
-  @override
-  bool shouldRepaint(_SpecularPainter old) =>
-      old.radius != radius || old.strength != strength;
 }

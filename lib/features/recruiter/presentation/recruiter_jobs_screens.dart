@@ -54,7 +54,9 @@ class _PostJobScreenState extends ConsumerState<PostJobScreen> {
     final min = double.tryParse(_min.text.trim()) ?? 0;
     final max = double.tryParse(_max.text.trim()) ?? min;
     if (_title.text.trim().isEmpty || _description.text.trim().length < 30) {
-      setState(() => _error = 'Add a title and a description of at least a few lines.');
+      setState(
+        () => _error = 'Add a title and a description of at least a few lines.',
+      );
       return;
     }
     if (!_unpaid && max <= 0) {
@@ -67,9 +69,15 @@ class _PostJobScreenState extends ConsumerState<PostJobScreen> {
     });
     // The description must read like a job posting (NLP check on the server).
     try {
-      final problem = await ref.read(jobsApiProvider).checkText(
+      final problem = await ref
+          .read(jobsApiProvider)
+          .checkText(
             'job',
-            [_title.text, _description.text, 'Skills: ${_skills.text}'].join('\n'),
+            [
+              _title.text,
+              _description.text,
+              'Skills: ${_skills.text}',
+            ].join('\n'),
           );
       if (problem != null) {
         if (mounted) {
@@ -84,24 +92,28 @@ class _PostJobScreenState extends ConsumerState<PostJobScreen> {
       // Server unreachable: allow the post; the team can hide bad posts.
     }
     try {
-      await ref.read(recruiterRepositoryProvider).postJob(PostedJob(
-            id: '',
-            ownerUid: uid,
-            company: account.company,
-            title: _title.text,
-            location: _location.text,
-            type: _type,
-            payMinLpa: _unpaid ? 0 : min,
-            payMaxLpa: _unpaid ? 0 : (max < min ? min : max),
-            description: _description.text,
-            skills: _skills.text
-                .split(',')
-                .map((s) => s.trim())
-                .where((s) => s.isNotEmpty)
-                .take(20)
-                .toList(),
-            wantedTraits: {for (final t in _traits) t.name: 1.0},
-          ));
+      await ref
+          .read(recruiterRepositoryProvider)
+          .postJob(
+            PostedJob(
+              id: '',
+              ownerUid: uid,
+              company: account.company,
+              title: _title.text,
+              location: _location.text,
+              type: _type,
+              payMinLpa: _unpaid ? 0 : min,
+              payMaxLpa: _unpaid ? 0 : (max < min ? min : max),
+              description: _description.text,
+              skills: _skills.text
+                  .split(',')
+                  .map((s) => s.trim())
+                  .where((s) => s.isNotEmpty)
+                  .take(20)
+                  .toList(),
+              wantedTraits: {for (final t in _traits) t.name: 1.0},
+            ),
+          );
       if (mounted) context.pop();
     } catch (_) {
       if (mounted) {
@@ -124,17 +136,19 @@ class _PostJobScreenState extends ConsumerState<PostJobScreen> {
         'student by how well they fit.',
       ),
       bottom: AppButton(
-          key: TourKeys.postButton2,
-          label: 'Post job',
-          isLoading: _saving,
-          onPressed: _post),
+        key: TourKeys.postButton2,
+        label: 'Post job',
+        isLoading: _saving,
+        onPressed: _post,
+      ),
       children: [
         PageTour(name: 'post', steps: () => TourKeys.post),
         LabeledTextField(
-            key: TourKeys.postForm,
-            controller: _title,
-            label: 'Job title',
-            hint: 'e.g. Backend Developer Intern'),
+          key: TourKeys.postForm,
+          controller: _title,
+          label: 'Job title',
+          hint: 'e.g. Backend Developer Intern',
+        ),
         const FormGroupLabel('Type'),
         ChoiceChips<JobType>(
           options: JobType.values,
@@ -142,7 +156,11 @@ class _PostJobScreenState extends ConsumerState<PostJobScreen> {
           labelOf: (t) => t.label,
           onSelected: (t) => setState(() => _type = t),
         ),
-        LabeledTextField(controller: _location, label: 'Location', hint: 'e.g. Bengaluru or Remote'),
+        LabeledTextField(
+          controller: _location,
+          label: 'Location',
+          hint: 'e.g. Bengaluru or Remote',
+        ),
         const FormGroupLabel('Pay (yearly, in lakhs)'),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -158,7 +176,9 @@ class _PostJobScreenState extends ConsumerState<PostJobScreen> {
                 child: LabeledTextField(
                   controller: _min,
                   label: 'From (LPA)',
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: lpa,
                 ),
               ),
@@ -167,7 +187,9 @@ class _PostJobScreenState extends ConsumerState<PostJobScreen> {
                 child: LabeledTextField(
                   controller: _max,
                   label: 'To (LPA)',
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: lpa,
                 ),
               ),
@@ -194,12 +216,15 @@ class _PostJobScreenState extends ConsumerState<PostJobScreen> {
               FilterChip(
                 label: Text(t.label),
                 selected: _traits.contains(t),
-                onSelected: (on) => setState(() => on ? _traits.add(t) : _traits.remove(t)),
+                onSelected: (on) =>
+                    setState(() => on ? _traits.add(t) : _traits.remove(t)),
                 showCheckmark: false,
                 selectedColor: AppColors.botanicalGreen,
-                backgroundColor: AppColors.white,
+                backgroundColor: AppColors.glassCard,
                 labelStyle: AppTypography.labelMedium.copyWith(
-                  color: _traits.contains(t) ? AppColors.ivory : AppColors.charcoal,
+                  color: _traits.contains(t)
+                      ? AppColors.ivory
+                      : AppColors.charcoal,
                 ),
               ),
           ],
@@ -219,18 +244,25 @@ class MyJobsScreen extends ConsumerWidget {
     final jobs = ref.watch(myPostedJobsProvider).value ?? const <PostedJob>[];
     final shortlist = ref.watch(shortlistProvider).value ?? const [];
     final repo = ref.read(recruiterRepositoryProvider);
-    final navInset = AppSizes.navBarHeight + MediaQuery.paddingOf(context).bottom;
+    final navInset =
+        AppSizes.navBarHeight + MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(AppSpacing.pageGutter, AppSpacing.lg,
-              AppSpacing.pageGutter, navInset + AppSpacing.lg),
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.pageGutter,
+            AppSpacing.lg,
+            AppSpacing.pageGutter,
+            navInset + AppSpacing.lg,
+          ),
           children: [
             Row(
               children: [
-                Expanded(child: Text('My jobs', style: AppTypography.displayMedium)),
+                Expanded(
+                  child: Text('My jobs', style: AppTypography.displayMedium),
+                ),
                 Builder(
                   builder: (button) => IconButton(
                     tooltip: 'Sign out',
@@ -246,24 +278,36 @@ class MyJobsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             if (jobs.isEmpty)
-              Text('No jobs yet. Tap + to post your first job.',
-                  style: AppTypography.bodyMedium.copyWith(color: AppColors.mutedText)),
+              Text(
+                'No jobs yet. Tap + to post your first job.',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.mutedText,
+                ),
+              ),
             for (final j in jobs) ...[
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.white,
+                  color: AppColors.glassCard,
                   borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.stone),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(j.title, style: AppTypography.labelLarge.copyWith(fontSize: 16)),
-                    Text('${j.type.label} · ${j.payText}${j.location.isEmpty ? '' : ' · ${j.location}'}',
-                        style: AppTypography.bodySmall),
+                    Text(
+                      j.title,
+                      style: AppTypography.labelLarge.copyWith(fontSize: 16),
+                    ),
+                    Text(
+                      '${j.type.label} · ${j.payText}${j.location.isEmpty ? '' : ' · ${j.location}'}',
+                      style: AppTypography.bodySmall,
+                    ),
                     if (j.hidden)
-                      Text('Hidden by the Verixa team', style: AppTypography.bodySmall),
+                      Text(
+                        'Hidden by the Verixa team',
+                        style: AppTypography.bodySmall,
+                      ),
                     _InterestedCount(jobId: j.id),
                     Align(
                       alignment: Alignment.centerRight,
@@ -273,10 +317,18 @@ class MyJobsScreen extends ConsumerWidget {
                             context: context,
                             builder: (c) => AlertDialog(
                               title: const Text('Delete this job?'),
-                              content: const Text('Students will no longer see it.'),
+                              content: const Text(
+                                'Students will no longer see it.',
+                              ),
                               actions: [
-                                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                                TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c, false),
+                                  child: const Text('Cancel'),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c, true),
+                                  child: const Text('Delete'),
+                                ),
                               ],
                             ),
                           );
@@ -294,18 +346,28 @@ class MyJobsScreen extends ConsumerWidget {
             Text('Shortlist', style: AppTypography.titleLarge),
             const SizedBox(height: AppSpacing.xs),
             if (shortlist.isEmpty)
-              Text('Star candidates in Find talent to keep them here.',
-                  style: AppTypography.bodyMedium.copyWith(color: AppColors.mutedText)),
+              Text(
+                'Star candidates in Find talent to keep them here.',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.mutedText,
+                ),
+              ),
             for (final s in shortlist)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.star_rounded, color: AppColors.botanicalGreen),
-                title: Text(s['fullName'] as String? ?? '', style: AppTypography.labelLarge),
+                leading: const Icon(
+                  Icons.star_rounded,
+                  color: AppColors.botanicalGreen,
+                ),
+                title: Text(
+                  s['fullName'] as String? ?? '',
+                  style: AppTypography.labelLarge,
+                ),
                 subtitle: Text(
-                  [s['headline'], s['jobTitle']]
-                      .whereType<String>()
-                      .where((x) => x.isNotEmpty)
-                      .join(' · '),
+                  [
+                    s['headline'],
+                    s['jobTitle'],
+                  ].whereType<String>().where((x) => x.isNotEmpty).join(' · '),
                   style: AppTypography.bodySmall,
                 ),
               ),
@@ -333,8 +395,12 @@ class _InterestedCount extends ConsumerWidget {
       builder: (context, snap) {
         final n = snap.data?.docs.length ?? 0;
         return Text(
-          n == 0 ? 'No interested students yet' : '$n interested student${n == 1 ? '' : 's'}',
-          style: AppTypography.bodySmall.copyWith(color: AppColors.botanicalGreen),
+          n == 0
+              ? 'No interested students yet'
+              : '$n interested student${n == 1 ? '' : 's'}',
+          style: AppTypography.bodySmall.copyWith(
+            color: AppColors.botanicalGreen,
+          ),
         );
       },
     );

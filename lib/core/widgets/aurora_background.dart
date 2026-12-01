@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sensors_plus/sensors_plus.dart';
@@ -28,11 +28,23 @@ class AuroraScope extends StatefulWidget {
   static AuroraState? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_AuroraInherited>()?.notifier;
 
+  /// The shared state, without rebuilding the caller when it ticks.
+  static AuroraState? stateOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_AuroraInherited>()?.notifier;
+
+  /// The phone's smoothed tilt, for glass that catches the light. Doesn't
+  /// rebuild the caller; listen to it (e.g. as a painter's repaint).
+  static ValueListenable<Offset>? tiltOf(BuildContext context) => context
+      .getInheritedWidgetOfExactType<_AuroraInherited>()
+      ?.notifier
+      ?.tiltListenable;
+
   @override
   State<AuroraScope> createState() => _AuroraScopeState();
 }
 
-class _AuroraScopeState extends State<AuroraScope> with SingleTickerProviderStateMixin {
+class _AuroraScopeState extends State<AuroraScope>
+    with SingleTickerProviderStateMixin {
   final _state = AuroraState();
   Ticker? _ticker;
   Timer? _webTimer;
@@ -85,19 +97,23 @@ class AuroraState extends ChangeNotifier {
       return;
     }
     try {
-      _sensor = accelerometerEventStream(
-        samplingPeriod: const Duration(milliseconds: 33),
-      ).listen(
-        (e) {
-          // Gravity along the screen's x/y axes, as a share of g (−1…1).
-          _targetTilt = Offset(
-            (e.x / 9.81).clamp(-1.0, 1.0),
-            ((e.y - 6.5) / 9.81).clamp(-1.0, 1.0), // relative to holding it upright-ish
+      _sensor =
+          accelerometerEventStream(
+            samplingPeriod: const Duration(milliseconds: 33),
+          ).listen(
+            (e) {
+              // Gravity along the screen's x/y axes, as a share of g (−1…1).
+              _targetTilt = Offset(
+                (e.x / 9.81).clamp(-1.0, 1.0),
+                ((e.y - 6.5) / 9.81).clamp(
+                  -1.0,
+                  1.0,
+                ), // relative to holding it upright-ish
+              );
+            },
+            onError: (_) {}, // no sensor: leaves just don't tilt
+            cancelOnError: true,
           );
-        },
-        onError: (_) {}, // no sensor: leaves just don't tilt
-        cancelOnError: true,
-      );
     } catch (_) {}
   }
 
@@ -111,6 +127,9 @@ class AuroraState extends ChangeNotifier {
   /// Smoothed tilt (−1…1 on each axis).
   Offset tilt = Offset.zero;
 
+  /// [tilt], notifying only when it actually moves (not every frame).
+  final tiltListenable = ValueNotifier<Offset>(Offset.zero);
+
   /// Lite mode: switched on automatically when the phone can't keep up
   /// (half the leaves, no soft-focus blur), so slow phones stay smooth.
   bool lite = false;
@@ -121,12 +140,25 @@ class AuroraState extends ChangeNotifier {
     final raw = (elapsed - _last).inMicroseconds / 1e6;
     final dt = raw.clamp(0.0, 0.05);
     _last = elapsed;
+    // Ease towards the latest reading so the motion is fluid, not jittery.
+    tilt = Offset.lerp(tilt, _targetTilt, (dt * 5).clamp(0.0, 1.0))!;
+    if ((tilt - tiltListenable.value).distance > 0.004) {
+      tiltListenable.value = tilt;
+    }
+    // Leaves hold still while a glass panel is open over them (they're
+    // dimmed behind it anyway), so scrolling the panel stays smooth. The
+    // glass keeps catching the light.
+    if (_holds > 0) return;
     _watchSpeed(raw);
     time += dt;
-    // Ease towards the latest reading so the motion is fluid, not jittery.
-    tilt = Offset.lerp(tilt, _targetTilt, (dt * 6).clamp(0.0, 1.0))!;
     notifyListeners();
   }
+
+  int _holds = 0;
+
+  /// Pause the leaves (e.g. while About is open); call [release] after.
+  void hold() => _holds++;
+  void release() => _holds = _holds > 0 ? _holds - 1 : 0;
 
   void _watchSpeed(double raw) {
     // Web runs the leaves at 30 fps on purpose, so frame gaps there say
@@ -140,6 +172,7 @@ class AuroraState extends ChangeNotifier {
 
   @override
   void dispose() {
+    tiltListenable.dispose();
     _sensor?.cancel();
     _webSensor?.cancel();
     super.dispose();
@@ -258,16 +291,18 @@ class _LeafPainter extends CustomPainter {
       final travelY = h + 2 * margin;
       final travelX = w + 2 * margin;
       final y = (leaf.y0 * travelY + leaf.fall * t) % travelY - margin;
-      final sway = leaf.sway * math.sin(2 * math.pi * t / leaf.swayPeriod + leaf.phase);
+      final sway =
+          leaf.sway * math.sin(2 * math.pi * t / leaf.swayPeriod + leaf.phase);
       final x = (leaf.x0 * travelX + leaf.drift * t + sway) % travelX - margin;
       // Turns slowly, and tilts with each swing like a falling leaf.
-      final angle = 2 * math.pi * leaf.spin * t +
+      final angle =
+          2 * math.pi * leaf.spin * t +
           0.5 * math.cos(2 * math.pi * t / leaf.swayPeriod + leaf.phase) +
           leaf.phase;
 
       // Parallax: nearer (bigger) leaves shift more against the tilt.
       final depth = ((leaf.size - 26) / 38).clamp(0.0, 1.0) * 0.7 + 0.3;
-      final shift = Offset(-tilt.dx * 55 * depth, tilt.dy * 55 * depth);
+      final shift = Offset(-tilt.dx * 75 * depth, tilt.dy * 75 * depth);
 
       canvas.save();
       canvas.translate(x + shift.dx, y + shift.dy);
@@ -292,31 +327,31 @@ class _LeafPainter extends CustomPainter {
   static final _spritePaint = Paint()..filterQuality = FilterQuality.medium;
 
   static ui.Image _sprite(int i, _Leaf leaf) => _sprites[i] ??= () {
-        final side = leaf.size + _pad;
-        final recorder = ui.PictureRecorder();
-        final c = Canvas(recorder)
-          ..scale(_spriteScale)
-          ..translate(side / 2, side / 2)
-          ..scale(leaf.size);
-        c.drawPath(
-          _shape,
-          Paint()
-            ..color = leaf.color.withValues(alpha: leaf.alpha)
-            // Soft, slightly out-of-focus edges (blur is in leaf units).
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.2 / leaf.size),
-        );
-        // A faint midrib.
-        c.drawLine(
-          const Offset(0, -0.42),
-          const Offset(0, 0.38),
-          Paint()
-            ..color = AppColors.ivory.withValues(alpha: 0.35)
-            ..strokeWidth = 0.035
-            ..strokeCap = StrokeCap.round,
-        );
-        final px = (side * _spriteScale).ceil();
-        return recorder.endRecording().toImageSync(px, px);
-      }();
+    final side = leaf.size + _pad;
+    final recorder = ui.PictureRecorder();
+    final c = Canvas(recorder)
+      ..scale(_spriteScale)
+      ..translate(side / 2, side / 2)
+      ..scale(leaf.size);
+    c.drawPath(
+      _shape,
+      Paint()
+        ..color = leaf.color.withValues(alpha: leaf.alpha)
+        // Soft, slightly out-of-focus edges (blur is in leaf units).
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.2 / leaf.size),
+    );
+    // A faint midrib.
+    c.drawLine(
+      const Offset(0, -0.42),
+      const Offset(0, 0.38),
+      Paint()
+        ..color = AppColors.ivory.withValues(alpha: 0.35)
+        ..strokeWidth = 0.035
+        ..strokeCap = StrokeCap.round,
+    );
+    final px = (side * _spriteScale).ceil();
+    return recorder.endRecording().toImageSync(px, px);
+  }();
 
   @override
   bool shouldRepaint(_LeafPainter old) => old.state != state;

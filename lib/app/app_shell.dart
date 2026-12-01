@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/widgets/glass_nav_bar.dart';
+import '../core/widgets/glass_status_bar.dart';
 import '../features/legal/tour_runner.dart';
 import 'tour_keys.dart';
 import '../core/widgets/motion_prompt.dart';
@@ -45,7 +46,9 @@ class _AppShellState extends ConsumerState<AppShell> {
   void _replay() {
     widget.navigationShell.goBranch(0);
     Future.delayed(const Duration(milliseconds: 400), () {
-      if (mounted) maybeRunTour(context, ref, 'student', TourKeys.student, force: true);
+      if (mounted) {
+        maybeRunTour(context, ref, 'student', TourKeys.student, force: true);
+      }
     });
   }
 
@@ -82,7 +85,9 @@ class _AppShellState extends ConsumerState<AppShell> {
         },
         child: Scaffold(
           extendBody: true,
-          body: widget.navigationShell,
+          body: Stack(
+            children: [widget.navigationShell, const GlassStatusBar()],
+          ),
           bottomNavigationBar: GlassNavBar(
             currentIndex: widget.navigationShell.currentIndex,
             onTap: _onTabTap,

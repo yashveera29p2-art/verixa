@@ -297,9 +297,12 @@ class _Row extends StatelessWidget {
   }
 }
 
-
 class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.icon, required this.label, required this.onTap});
+  const _LinkRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
@@ -307,29 +310,31 @@ class _LinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-        child: Material(
-          color: AppColors.white.withValues(alpha: 0.45),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            side: BorderSide(color: AppColors.stone.withValues(alpha: 0.8)),
+    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+    child: Material(
+      color: AppColors.white.withValues(alpha: 0.45),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: AppColors.stone.withValues(alpha: 0.8)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-              child: Row(
-                children: [
-                  Icon(icon, size: 20, color: AppColors.botanicalGreen),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: Text(label, style: AppTypography.labelLarge)),
-                  const Icon(Icons.chevron_right, color: AppColors.mutedText),
-                ],
-              ),
-            ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: AppColors.botanicalGreen),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: Text(label, style: AppTypography.labelLarge)),
+              const Icon(Icons.chevron_right, color: AppColors.mutedText),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

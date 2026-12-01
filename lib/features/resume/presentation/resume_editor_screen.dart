@@ -171,7 +171,9 @@ class _EditorState extends ConsumerState<_Editor> {
       return;
     }
     try {
-      final report = await ref.read(jobsApiProvider).checkWriting(content.plainText);
+      final report = await ref
+          .read(jobsApiProvider)
+          .checkWriting(content.plainText);
       if (!mounted) return;
       await showModalBottomSheet<void>(
         context: context,
@@ -179,7 +181,9 @@ class _EditorState extends ConsumerState<_Editor> {
         isScrollControlled: true,
         backgroundColor: AppColors.ivory,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.lg),
+          ),
         ),
         builder: (context) => DraggableScrollableSheet(
           expand: false,
@@ -238,7 +242,7 @@ class _EditorState extends ConsumerState<_Editor> {
                 AppSpacing.pageGutter,
                 AppSpacing.lg,
               ),
-              children: staggered([
+              children: [
                 Text('Edit resume', style: AppTypography.headlineLarge),
                 const SizedBox(height: AppSpacing.xs),
                 Row(
@@ -298,7 +302,7 @@ class _EditorState extends ConsumerState<_Editor> {
                   'section says, edit your Profile.',
                   style: AppTypography.bodySmall,
                 ),
-              ]),
+              ],
             ),
           ),
           Padding(
@@ -373,7 +377,7 @@ class _SectionRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       padding: const EdgeInsets.only(left: AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.glassCard,
         borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(color: AppColors.stone),
       ),

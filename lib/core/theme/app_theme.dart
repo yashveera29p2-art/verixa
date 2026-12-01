@@ -77,7 +77,7 @@ abstract final class AppTheme {
   static InputDecorationTheme get _inputTheme {
     return InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.white,
+      fillColor: AppColors.glassCard,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.md,

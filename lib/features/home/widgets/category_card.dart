@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:verixa/core/widgets/liquid_glass.dart';
 
 import '../../../core/theme/theme.dart';
 import '../../companies/domain/company_category.dart';
@@ -63,11 +63,19 @@ class CategoryCard extends StatelessWidget {
                     borderRadius: _radius,
                     child: Stack(
                       children: [
-                        square ? _square(fullName) : _wide(fullName),
-                        Positioned.fill(
-                          child: SpecularRim(
+                        const Positioned.fill(
+                          child: LiquidSheen(
                             radius: AppRadius.lg,
-                            strength: 0.8,
+                            layer: SheenLayer.light,
+                            strength: LiquidCard.cardStrength,
+                          ),
+                        ),
+                        square ? _square(fullName) : _wide(fullName),
+                        const Positioned.fill(
+                          child: LiquidSheen(
+                            radius: AppRadius.lg,
+                            layer: SheenLayer.rim,
+                            strength: LiquidCard.cardStrength,
                           ),
                         ),
                       ],

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/theme.dart';
+import 'liquid_glass.dart';
 
 /// One side item of the bar (Home, Jobs, Prep, Profile …).
 class GlassNavItem {
@@ -45,7 +46,10 @@ class GlassNavBar extends StatefulWidget {
     this.playIntro = false,
     this.introDelay = Duration.zero,
     this.centreTourKey,
-  }) : assert(items.length % 2 == 0, 'Items are split evenly around the centre');
+  }) : assert(
+         items.length % 2 == 0,
+         'Items are split evenly around the centre',
+       );
 
   /// Side items, left to right; half go before the centre button.
   final List<GlassNavItem> items;
@@ -109,68 +113,80 @@ class _GlassNavBarState extends State<GlassNavBar>
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(AppSizes.navPillSide, 0, AppSizes.navPillSide,
-          bottomInset + AppSizes.navPillGap),
+      padding: EdgeInsets.fromLTRB(
+        AppSizes.navPillSide,
+        0,
+        AppSizes.navPillSide,
+        bottomInset + AppSizes.navPillGap,
+      ),
       child: SizedBox(
         height: AppSizes.navPillHeight + 8, // room for the bounce
-        child: LayoutBuilder(builder: (context, c) {
-          final full = c.maxWidth;
-          final content = _content(full);
-          return AnimatedBuilder(
-            animation: _intro,
-            builder: (context, _) {
-              if (_waiting) return const SizedBox.shrink();
-              final t = _intro.value;
-              // 1. a green glass bubble appears and settles into the button;
-              final bubble = (t / 0.34).clamp(0.0, 1.0);
-              // 2. the glass pill springs out sideways from it;
-              final grow = ((t - 0.30) / 0.70).clamp(0.0, 1.0);
-              final spring = const _SpringCurve().transform(grow);
-              const start = AppSizes.navCentreButton + 14;
-              final width = start + (full - start) * spring;
-              // Squash-and-stretch: a little flat as it stretches out,
-              // a little tall as it snaps back.
-              final scaleY = 1 + 0.07 * math.sin(math.pi * grow * 2) * (1 - grow);
-              // 3. then Home and Profile rise in.
-              final items = const Interval(0.38, 0.85, curve: Curves.easeOutCubic)
-                  .transform(grow);
-              final pillWidth = width.clamp(start, full * 1.06);
-              return Align(
-                alignment: Alignment.bottomCenter,
-                child: Transform.scale(
-                  scaleY: scaleY,
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final full = c.maxWidth;
+            final content = _content(full);
+            return AnimatedBuilder(
+              animation: _intro,
+              builder: (context, _) {
+                if (_waiting) return const SizedBox.shrink();
+                final t = _intro.value;
+                // 1. a green glass bubble appears and settles into the button;
+                final bubble = (t / 0.34).clamp(0.0, 1.0);
+                // 2. the glass pill springs out sideways from it;
+                final grow = ((t - 0.30) / 0.70).clamp(0.0, 1.0);
+                final spring = const _SpringCurve().transform(grow);
+                const start = AppSizes.navCentreButton + 14;
+                final width = start + (full - start) * spring;
+                // Squash-and-stretch: a little flat as it stretches out,
+                // a little tall as it snaps back.
+                final scaleY =
+                    1 + 0.07 * math.sin(math.pi * grow * 2) * (1 - grow);
+                // 3. then Home and Profile rise in.
+                final items = const Interval(
+                  0.38,
+                  0.85,
+                  curve: Curves.easeOutCubic,
+                ).transform(grow);
+                final pillWidth = width.clamp(start, full * 1.06);
+                return Align(
                   alignment: Alignment.bottomCenter,
-                  child: SizedBox(
-                    width: pillWidth,
-                    height: AppSizes.navPillHeight,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (grow > 0)
-                          Opacity(
-                            opacity: (grow * 5).clamp(0.0, 1.0),
-                            child: const GlassPill(child: SizedBox.expand()),
-                          ),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(AppSizes.navPillHeight),
-                          child: OverflowBox(
-                            minWidth: full,
-                            maxWidth: full,
-                            child: _IntroItems(
-                              progress: items,
-                              bubble: bubble,
-                              child: content,
+                  child: Transform.scale(
+                    scaleY: scaleY,
+                    alignment: Alignment.bottomCenter,
+                    child: SizedBox(
+                      width: pillWidth,
+                      height: AppSizes.navPillHeight,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (grow > 0)
+                            Opacity(
+                              opacity: (grow * 5).clamp(0.0, 1.0),
+                              child: const GlassPill(child: SizedBox.expand()),
+                            ),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(
+                              AppSizes.navPillHeight,
+                            ),
+                            child: OverflowBox(
+                              minWidth: full,
+                              maxWidth: full,
+                              child: _IntroItems(
+                                progress: items,
+                                bubble: bubble,
+                                child: content,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            },
-          );
-        }),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -184,17 +200,17 @@ class _GlassNavBarState extends State<GlassNavBar>
     double slotLeft(int i) => i < half ? i * slot : width - (n - i) * slot;
 
     Widget item(int i) => SizedBox(
-          key: w.items[i].tourKey,
-          width: slot,
-          child: _SideFade(
-            child: _SideItem(
-              item: w.items[i],
-              active: w.currentIndex == i,
-              compact: n > 2,
-              onTap: () => w.onTap(i),
-            ),
-          ),
-        );
+      key: w.items[i].tourKey,
+      width: slot,
+      child: _SideFade(
+        child: _SideItem(
+          item: w.items[i],
+          active: w.currentIndex == i,
+          compact: n > 2,
+          onTap: () => w.onTap(i),
+        ),
+      ),
+    );
 
     return Stack(
       children: [
@@ -206,11 +222,31 @@ class _GlassNavBarState extends State<GlassNavBar>
           top: 6,
           bottom: 6,
           width: slot - 6,
+          // A small glass lens: light at the top, a green tint below and a
+          // bright edge, sliding to the selected tab.
           child: _SideFade(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.botanicalGreen.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(AppSizes.navPillHeight),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.white.withValues(alpha: 0.55),
+                    AppColors.botanicalGreen.withValues(alpha: 0.14),
+                  ],
+                ),
+                border: Border.all(
+                  color: AppColors.white.withValues(alpha: 0.85),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.botanicalGreen.withValues(alpha: 0.12),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
             ),
           ),
@@ -239,7 +275,11 @@ class _GlassNavBarState extends State<GlassNavBar>
 
 /// Passes the intro's "items" progress down to the side items.
 class _IntroItems extends InheritedWidget {
-  const _IntroItems({required this.progress, this.bubble = 1, required super.child});
+  const _IntroItems({
+    required this.progress,
+    this.bubble = 1,
+    required super.child,
+  });
 
   final double progress;
 
@@ -288,11 +328,18 @@ class GlassPill extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: _radius,
+        // A soft two-part lift: wide and faint, plus a tighter contact
+        // shadow, so the bar floats without a heavy drop shadow.
         boxShadow: [
           BoxShadow(
-            color: AppColors.charcoal.withValues(alpha: 0.10),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+            color: AppColors.charcoal.withValues(alpha: 0.08),
+            blurRadius: 30,
+            offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: AppColors.botanicalGreen.withValues(alpha: 0.10),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -300,47 +347,54 @@ class GlassPill extends StatelessWidget {
         borderRadius: _radius,
         child: GlassBlur(
           sigma: AppSizes.glassBlur,
+          // Colours behind come through richer, like iOS liquid glass.
+          vivid: true,
           child: Container(
             decoration: BoxDecoration(
-              // Very light frosting: most of the colour comes from what's
-              // blurred behind, which is what makes it read as glass.
+              // Clear glass: most of the colour comes from what's blurred
+              // behind; a little brighter at the top where light enters.
               gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
                 colors: [
                   AppColors.white.withValues(
-                    alpha: AppGlass.fill(AppSizes.glassOpacity + 0.12),
+                    alpha: AppGlass.fill(AppSizes.glassOpacity + 0.10),
                   ),
                   AppColors.ivory.withValues(
-                    alpha: AppGlass.fill(AppSizes.glassOpacity),
+                    alpha: AppGlass.fill(AppSizes.glassOpacity - 0.06),
                   ),
                 ],
               ),
               borderRadius: _radius,
               // The thin botanical-green line around the pill.
               border: Border.all(
-                color: AppColors.botanicalGreen.withValues(alpha: 0.75),
+                color: AppColors.botanicalGreen.withValues(alpha: 0.7),
                 width: 1,
-              ),
-            ),
-            // A thin highlight across the top, as light catches glass.
-            foregroundDecoration: BoxDecoration(
-              borderRadius: _radius,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.center,
-                colors: [
-                  AppColors.white.withValues(alpha: 0.45),
-                  AppColors.white.withValues(alpha: 0),
-                ],
               ),
             ),
             child: Stack(
               fit: StackFit.passthrough,
               children: [
+                // Shine and depth, behind the icons and labels.
+                const Positioned.fill(
+                  child: LiquidSheen(
+                    radius: AppSizes.navPillHeight,
+                    layer: SheenLayer.light,
+                    strength: 1.1,
+                  ),
+                ),
                 child,
+                // The glass edge: a bright inner line just inside the
+                // green one, catching the light as the phone tilts.
                 Positioned.fill(
-                  child: SpecularRim(radius: AppSizes.navPillHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.all(1.5),
+                    child: LiquidSheen(
+                      radius: AppSizes.navPillHeight - 1.5,
+                      layer: SheenLayer.rim,
+                      strength: 1.4,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -363,11 +417,32 @@ class _Bounce extends StatefulWidget {
 }
 
 class _BounceState extends State<_Bounce> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
   late final _scale = TweenSequence<double>([
-    TweenSequenceItem(tween: Tween<double>(begin: 1, end: 0.8).chain(CurveTween(curve: Curves.easeOut)), weight: 25),
-    TweenSequenceItem(tween: Tween<double>(begin: 0.8, end: 1.14).chain(CurveTween(curve: Curves.easeOut)), weight: 35),
-    TweenSequenceItem(tween: Tween<double>(begin: 1.14, end: 1).chain(CurveTween(curve: Curves.easeInOut)), weight: 40),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 1,
+        end: 0.8,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 25,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 0.8,
+        end: 1.14,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 35,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 1.14,
+        end: 1,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 40,
+    ),
   ]).animate(_c);
 
   @override
@@ -383,7 +458,8 @@ class _BounceState extends State<_Bounce> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => ScaleTransition(scale: _scale, child: widget.child);
+  Widget build(BuildContext context) =>
+      ScaleTransition(scale: _scale, child: widget.child);
 }
 
 class _SideItem extends StatefulWidget {
@@ -499,8 +575,38 @@ class _CentreButtonState extends State<_CentreButton> {
         },
         child: _Bounce(
           trigger: _taps,
-          child: _BubbleIn(
-            child: CentreScanButton(icon: widget.icon, open: widget.open),
+          // Raised a little so "Resume" lines up with the other labels
+          // and the circle sits just proud of the pill.
+          child: Transform.translate(
+            offset: const Offset(0, -AppSizes.navCentreRaise),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _BubbleIn(
+                  child: CentreScanButton(icon: widget.icon, open: widget.open),
+                ),
+                const SizedBox(height: 2),
+                // Tells new users what the round button is for.
+                SizedBox(
+                  height: AppSizes.navCentreLabel,
+                  child: Builder(
+                    // Fades in with Home and Profile during the intro.
+                    builder: (context) => Opacity(
+                      opacity: _IntroItems.of(context),
+                      child: Text(
+                        'Resume',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: AppColors.botanicalGreen,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -535,14 +641,13 @@ class CentreScanButton extends StatelessWidget {
             open ? Icons.add : icon,
             key: ValueKey(open),
             color: AppColors.ivory,
-            size: open ? 30 : 26,
+            size: open ? 24 : 20,
           ),
         ),
       ),
     );
   }
 }
-
 
 /// The centre button's entrance: a translucent green glass bubble pops in
 /// (with a small overshoot), then turns solid as the icon appears.
@@ -556,7 +661,9 @@ class _BubbleIn extends StatelessWidget {
     final b = _IntroItems.bubbleOf(context);
     if (b >= 1) return child;
     final pop = const _SpringCurve().transform((b / 0.7).clamp(0.0, 1.0));
-    final solid = Curves.easeOutCubic.transform(((b - 0.55) / 0.45).clamp(0.0, 1.0));
+    final solid = Curves.easeOutCubic.transform(
+      ((b - 0.55) / 0.45).clamp(0.0, 1.0),
+    );
     const size = AppSizes.navCentreButton;
     return SizedBox.square(
       dimension: size,
@@ -575,7 +682,9 @@ class _BubbleIn extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: AppColors.botanicalGreen.withValues(alpha: 0.30),
-                    border: Border.all(color: AppColors.white.withValues(alpha: 0.7)),
+                    border: Border.all(
+                      color: AppColors.white.withValues(alpha: 0.7),
+                    ),
                   ),
                 ),
               ),

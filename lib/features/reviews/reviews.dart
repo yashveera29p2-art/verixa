@@ -68,15 +68,22 @@ class ReviewsRepository {
 
   final FirebaseFirestore _db;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('reviews');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('reviews');
 
   Stream<List<CompanyReview>> watch(String companyId) => _col
       .where('companyId', isEqualTo: companyId)
       .where('hidden', isEqualTo: false)
       .limit(50)
       .snapshots()
-      .map((s) => s.docs.map(CompanyReview.fromDoc).toList()
-        ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0))));
+      .map(
+        (s) => s.docs.map(CompanyReview.fromDoc).toList()
+          ..sort(
+            (a, b) => (b.createdAt ?? DateTime(0)).compareTo(
+              a.createdAt ?? DateTime(0),
+            ),
+          ),
+      );
 
   Future<void> save({
     required String uid,
@@ -88,8 +95,9 @@ class ReviewsRepository {
     required int pay,
     required int security,
     required String text,
-  }) =>
-      _col.doc('${company.id}_$uid').set({
+  }) => _col
+      .doc('${company.id}_$uid')
+      .set({
         'companyId': company.id,
         'companyName': company.name,
         'uid': uid,
@@ -102,7 +110,8 @@ class ReviewsRepository {
         'text': text.trim(),
         'hidden': false,
         'createdAt': FieldValue.serverTimestamp(),
-      }).timeout(const Duration(seconds: 15));
+      })
+      .timeout(const Duration(seconds: 15));
 
   Future<void> setHidden(String id, bool hidden) =>
       _col.doc(id).update({'hidden': hidden});
@@ -115,21 +124,28 @@ class ReviewsRepository {
       .map((s) => s.docs.map(CompanyReview.fromDoc).toList());
 }
 
-final reviewsRepositoryProvider =
-    Provider<ReviewsRepository>((ref) => ReviewsRepository(ref.watch(firestoreProvider)));
+final reviewsRepositoryProvider = Provider<ReviewsRepository>(
+  (ref) => ReviewsRepository(ref.watch(firestoreProvider)),
+);
 
 final companyReviewsProvider =
     StreamProvider.family<List<CompanyReview>, String>(
-        (ref, companyId) => ref.watch(reviewsRepositoryProvider).watch(companyId));
+      (ref, companyId) => ref.watch(reviewsRepositoryProvider).watch(companyId),
+    );
 
 /// NLP sentiment and aspects of a company's reviews (null until there are
 /// reviews or if the server can't be reached).
-final reviewAnalysisProvider =
-    FutureProvider.family<ReviewAnalysis?, String>((ref, companyId) async {
-  final reviews = ref.watch(companyReviewsProvider(companyId)).value ?? const [];
+final reviewAnalysisProvider = FutureProvider.family<ReviewAnalysis?, String>((
+  ref,
+  companyId,
+) async {
+  final reviews =
+      ref.watch(companyReviewsProvider(companyId)).value ?? const [];
   if (reviews.isEmpty) return null;
   try {
-    return await ref.read(jobsApiProvider).analyzeReviews(
+    return await ref
+        .read(jobsApiProvider)
+        .analyzeReviews(
           [for (final r in reviews) r.text],
           [for (final r in reviews) r.overall],
         );
@@ -170,7 +186,9 @@ class CompanyReviewsSection extends ConsumerWidget {
               onPressed: () => showWriteReview(context, company),
               icon: const Icon(Icons.rate_review_outlined, size: 18),
               label: const Text('Write a review'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.botanicalGreen),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.botanicalGreen,
+              ),
             ),
           ],
         ),
@@ -187,8 +205,7 @@ class CompanyReviewsSection extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          for (final r in list.take(10))
-            _ReviewTile(review: r, admin: admin),
+          for (final r in list.take(10)) _ReviewTile(review: r, admin: admin),
         ] else
           Text(
             'Interned or worked here? Your review helps other students.',
@@ -208,35 +225,40 @@ class InsightsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget row(IconData icon, String label, String value) => Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: AppColors.botanicalGreen),
-              const SizedBox(width: AppSpacing.sm),
-              SizedBox(
-                width: 112,
-                child: Text(label, style: AppTypography.bodySmall),
-              ),
-              Expanded(
-                child: Text(value,
-                    style: AppTypography.labelLarge.copyWith(fontSize: 14)),
-              ),
-            ],
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: AppColors.botanicalGreen),
+          const SizedBox(width: AppSpacing.sm),
+          SizedBox(
+            width: 112,
+            child: Text(label, style: AppTypography.bodySmall),
           ),
-        );
+          Expanded(
+            child: Text(
+              value,
+              style: AppTypography.labelLarge.copyWith(fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    );
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.glassCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.stone),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          row(Icons.payments_outlined, 'Fresher pay',
-              insights.payBand.isEmpty ? 'Not known' : insights.payBand),
+          row(
+            Icons.payments_outlined,
+            'Fresher pay',
+            insights.payBand.isEmpty ? 'Not known' : insights.payBand,
+          ),
           row(Icons.shield_outlined, 'Layoff risk', insights.layoffRisk.label),
           row(Icons.spa_outlined, 'Work-life', insights.workLife.label),
           Text(
@@ -256,14 +278,16 @@ class _AvgChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.star_rounded, size: 18, color: AppColors.botanicalGreen),
-          Text(' ${value.toStringAsFixed(1)} ',
-              style: AppTypography.labelLarge.copyWith(fontSize: 14)),
-          Text(label, style: AppTypography.bodySmall),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Icon(Icons.star_rounded, size: 18, color: AppColors.botanicalGreen),
+      Text(
+        ' ${value.toStringAsFixed(1)} ',
+        style: AppTypography.labelLarge.copyWith(fontSize: 14),
+      ),
+      Text(label, style: AppTypography.bodySmall),
+    ],
+  );
 }
 
 class _ReviewTile extends ConsumerWidget {
@@ -278,7 +302,7 @@ class _ReviewTile extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.glassCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.stone),
       ),
@@ -289,21 +313,26 @@ class _ReviewTile extends ConsumerWidget {
             children: [
               for (var i = 1; i <= 5; i++)
                 Icon(
-                  i <= review.overall ? Icons.star_rounded : Icons.star_outline_rounded,
+                  i <= review.overall
+                      ? Icons.star_rounded
+                      : Icons.star_outline_rounded,
                   size: 16,
                   color: AppColors.botanicalGreen,
                 ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
-                  review.workedThere ? '${review.author} · worked here' : review.author,
+                  review.workedThere
+                      ? '${review.author} · worked here'
+                      : review.author,
                   style: AppTypography.bodySmall,
                 ),
               ),
               if (admin)
                 TextButton(
-                  onPressed: () =>
-                      ref.read(reviewsRepositoryProvider).setHidden(review.id, true),
+                  onPressed: () => ref
+                      .read(reviewsRepositoryProvider)
+                      .setHidden(review.id, true),
                   child: const Text('Hide'),
                 ),
             ],
@@ -370,7 +399,9 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
     final text = _text.text.trim();
     if (text.isNotEmpty) {
       try {
-        final problem = await ref.read(jobsApiProvider).checkText('review', text);
+        final problem = await ref
+            .read(jobsApiProvider)
+            .checkText('review', text);
         if (problem != null) {
           if (mounted) {
             setState(() {
@@ -388,17 +419,20 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
     final name = widget.company.name.toLowerCase();
     final entry = profile?.experience.entries.where((e) {
       final c = e.company.toLowerCase();
-      return c.isNotEmpty && (name.contains(c) || c.contains(name.split(' ').first));
+      return c.isNotEmpty &&
+          (name.contains(c) || c.contains(name.split(' ').first));
     }).firstOrNull;
     try {
-      await ref.read(reviewsRepositoryProvider).save(
+      await ref
+          .read(reviewsRepositoryProvider)
+          .save(
             uid: user.uid,
             company: widget.company,
             author: entry == null
                 ? 'Student'
                 : entry.type == 'internship'
-                    ? 'Intern'
-                    : 'Employee',
+                ? 'Intern'
+                : 'Employee',
             workedThere: entry != null,
             overall: _ratings['overall']!,
             workLife: _ratings['workLife']!,
@@ -420,14 +454,21 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(AppSpacing.pageGutter, AppSpacing.lg,
-          AppSpacing.pageGutter, MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.pageGutter,
+        AppSpacing.lg,
+        AppSpacing.pageGutter,
+        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
+      ),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Review ${widget.company.name}', style: AppTypography.headlineMedium),
+            Text(
+              'Review ${widget.company.name}',
+              style: AppTypography.headlineMedium,
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Shown without your name. Be honest and respectful; reviews that '
@@ -438,13 +479,17 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
             for (final key in _ratings.keys)
               Row(
                 children: [
-                  Expanded(child: Text(_labels[key]!, style: AppTypography.bodyMedium)),
+                  Expanded(
+                    child: Text(_labels[key]!, style: AppTypography.bodyMedium),
+                  ),
                   for (var i = 1; i <= 5; i++)
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() => _ratings[key] = i),
                       icon: Icon(
-                        i <= _ratings[key]! ? Icons.star_rounded : Icons.star_outline_rounded,
+                        i <= _ratings[key]!
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
                         color: AppColors.botanicalGreen,
                       ),
                     ),
@@ -467,14 +512,17 @@ class _WriteReviewSheetState extends ConsumerState<_WriteReviewSheet> {
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: Text(_error!, style: AppTypography.bodySmall),
               ),
-            AppButton(label: 'Post review', isLoading: _saving, onPressed: _save),
+            AppButton(
+              label: 'Post review',
+              isLoading: _saving,
+              onPressed: _save,
+            ),
           ],
         ),
       ),
     );
   }
 }
-
 
 /// "What reviewers say": overall sentiment bar and the aspects people
 /// mention (learning, pay, work-life …), from NLP analysis of the reviews.
@@ -488,10 +536,10 @@ class _SentimentCard extends ConsumerWidget {
     final a = ref.watch(reviewAnalysisProvider(companyId)).value;
     if (a == null || a.reviews == 0) return const SizedBox.shrink();
     Color tone(String label) => switch (label) {
-          'positive' => AppColors.botanicalGreen,
-          'negative' => AppColors.charcoal,
-          _ => AppColors.softSage,
-        };
+      'positive' => AppColors.botanicalGreen,
+      'negative' => AppColors.charcoal,
+      _ => AppColors.softSage,
+    };
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -499,25 +547,42 @@ class _SentimentCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: AppColors.botanicalGreen.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.botanicalGreen.withValues(alpha: 0.4)),
+        border: Border.all(
+          color: AppColors.botanicalGreen.withValues(alpha: 0.4),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('What reviewers say', style: AppTypography.labelLarge),
           const SizedBox(height: 2),
-          Text(a.summary, style: AppTypography.bodySmall.copyWith(color: AppColors.charcoal)),
+          Text(
+            a.summary,
+            style: AppTypography.bodySmall.copyWith(color: AppColors.charcoal),
+          ),
           const SizedBox(height: AppSpacing.sm),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: Row(
               children: [
                 if (a.positivePercent > 0)
-                  Expanded(flex: a.positivePercent, child: Container(height: 8, color: AppColors.botanicalGreen)),
+                  Expanded(
+                    flex: a.positivePercent,
+                    child: Container(
+                      height: 8,
+                      color: AppColors.botanicalGreen,
+                    ),
+                  ),
                 if (a.neutralPercent > 0)
-                  Expanded(flex: a.neutralPercent, child: Container(height: 8, color: AppColors.softSage)),
+                  Expanded(
+                    flex: a.neutralPercent,
+                    child: Container(height: 8, color: AppColors.softSage),
+                  ),
                 if (a.negativePercent > 0)
-                  Expanded(flex: a.negativePercent, child: Container(height: 8, color: AppColors.charcoal)),
+                  Expanded(
+                    flex: a.negativePercent,
+                    child: Container(height: 8, color: AppColors.charcoal),
+                  ),
               ],
             ),
           ),
@@ -537,16 +602,25 @@ class _SentimentCard extends ConsumerWidget {
                   Tooltip(
                     message: asp.example,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
-                        color: AppColors.white,
+                        color: AppColors.glassCard,
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                         border: Border.all(color: tone(asp.label)),
                       ),
                       child: Text(
-                        '${asp.label == 'positive' ? '+' : asp.label == 'negative' ? '−' : '±'} '
+                        '${asp.label == 'positive'
+                            ? '+'
+                            : asp.label == 'negative'
+                            ? '−'
+                            : '±'} '
                         '${asp.aspect}',
-                        style: AppTypography.labelMedium.copyWith(color: tone(asp.label)),
+                        style: AppTypography.labelMedium.copyWith(
+                          color: tone(asp.label),
+                        ),
                       ),
                     ),
                   ),
@@ -554,8 +628,10 @@ class _SentimentCard extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 4),
-          Text('Analysed automatically from review text and ratings.',
-              style: AppTypography.bodySmall.copyWith(fontSize: 11)),
+          Text(
+            'Analysed automatically from review text and ratings.',
+            style: AppTypography.bodySmall.copyWith(fontSize: 11),
+          ),
         ],
       ),
     );

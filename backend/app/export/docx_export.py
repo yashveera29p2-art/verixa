@@ -17,9 +17,13 @@ from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor, Cm
 from pydantic import BaseModel, Field
 
-GREEN = RGBColor(0x36, 0x5C, 0x47)
-CHARCOAL = RGBColor(0x29, 0x2D, 0x2B)
-MUTED = RGBColor(0x62, 0x6A, 0x63)
+# Formal resume colours, the same as the app's PDFs (ResumePalette).
+BLACK = RGBColor(0x15, 0x15, 0x15)
+GREY = RGBColor(0x55, 0x5B, 0x61)
+NAVY = RGBColor(0x1F, 0x3A, 0x5F)
+SLATE = RGBColor(0x34, 0x49, 0x5E)
+ACCENT = {"classic": BLACK, "modern": NAVY, "compact": SLATE}
+RULE = {"classic": "000000", "modern": "1F3A5F", "compact": "C4C8CC"}
 
 
 class ItemIn(BaseModel):
@@ -55,7 +59,7 @@ def _setup(doc: Document, compact: bool, font: str = "Calibri") -> None:
     style = doc.styles["Normal"]
     style.font.name = font
     style.font.size = Pt(9.5 if compact else 10.5)
-    style.font.color.rgb = CHARCOAL
+    style.font.color.rgb = BLACK
     style.paragraph_format.space_after = Pt(0)
 
 
@@ -88,7 +92,7 @@ def _para(doc: Document, text: str = "", *, bold=False, italic=False, size=None,
 def resume_docx(r: ResumeIn) -> bytes:
     compact = r.template == "compact"
     classic = r.template == "classic"
-    accent = CHARCOAL if classic else GREEN
+    accent = ACCENT.get(r.template, BLACK)
     doc = Document()
     _setup(doc, compact, FONTS.get(r.template, "Calibri"))
     width = doc.sections[0].page_width - doc.sections[0].left_margin \
@@ -96,11 +100,11 @@ def resume_docx(r: ResumeIn) -> bytes:
 
     header = [
         _para(doc, r.name.upper() if classic else r.name, bold=True,
-              size=18 if compact else 22, color=GREEN if r.template == "modern" else CHARCOAL),
+              size=18 if compact else 22, color=NAVY if r.template == "modern" else BLACK),
     ]
     if r.headline:
         header.append(_para(doc, r.headline, italic=classic, size=11, color=accent))
-    header.append(_para(doc, "  ·  ".join(r.contact), size=9, color=MUTED, after=4))
+    header.append(_para(doc, "  ·  ".join(r.contact), size=9, color=GREY, after=4))
     if classic:
         for p in header:
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -108,7 +112,7 @@ def resume_docx(r: ResumeIn) -> bytes:
     for block in r.blocks:
         heading = _para(doc, block.title.upper() if not r.template == "modern" else block.title,
                         bold=True, size=10 if compact else 11.5, color=accent)
-        _bottom_border(heading, "000000" if classic else "365C47")
+        _bottom_border(heading, RULE.get(r.template, "000000"))
         heading.paragraph_format.space_before = Pt(6 if compact else 10)
         heading.paragraph_format.space_after = Pt(3)
         for item in block.items:
@@ -123,9 +127,9 @@ def resume_docx(r: ResumeIn) -> bytes:
                     p.add_run(f": {item.line}")
                 if item.meta:
                     meta = p.add_run(f"\t{item.meta}")
-                    meta.font.color.rgb = MUTED
+                    meta.font.color.rgb = GREY
             if item.subheading:
-                _para(doc, item.subheading, italic=True, color=MUTED)
+                _para(doc, item.subheading, italic=True, color=GREY)
             for b in item.bullets:
                 _para(doc, b, style="List Bullet")
             if item.line and not skill_row:
@@ -147,7 +151,7 @@ def cover_letter_docx(c: CoverLetterIn) -> bytes:
     doc = Document()
     _setup(doc, compact=False)
     _para(doc, c.name, bold=True, size=18)
-    _para(doc, "  |  ".join(c.contact), size=9, color=MUTED, after=16)
+    _para(doc, "  |  ".join(c.contact), size=9, color=GREY, after=16)
     for para in [p.strip() for p in c.text.split("\n\n") if p.strip()]:
         p = _para(doc, after=8)
         lines = para.split("\n")

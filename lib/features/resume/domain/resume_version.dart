@@ -25,9 +25,18 @@ enum ResumeSectionKind {
 /// Visual style of the exported resume. All templates are single-column
 /// with real text, so they stay ATS-friendly.
 enum ResumeTemplate {
-  classic('Classic', 'Centred serif header and ruled headings. The safest choice for ATS and mass hiring.'),
-  modern('Modern', 'Green header band, accent headings and skill tags. Good for startups and product roles.'),
-  compact('Compact', 'Section titles in a side column and dense spacing. Fits more on one page.');
+  classic(
+    'Classic',
+    'Centred serif header and ruled headings. The safest choice for ATS and mass hiring.',
+  ),
+  modern(
+    'Modern',
+    'Navy name and headings with skill tags. Good for startups and product roles.',
+  ),
+  compact(
+    'Compact',
+    'Section titles in a side column and dense spacing. Fits the most on one page.',
+  );
 
   const ResumeTemplate(this.label, this.description);
   final String label;

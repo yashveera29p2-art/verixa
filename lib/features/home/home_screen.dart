@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../core/widgets/glass_title_bar.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,74 +27,77 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.pageGutter,
-            AppSpacing.xl,
-            AppSpacing.pageGutter,
-            navInset + AppSpacing.lg,
-          ),
-          children: [
-            _Greeting(firstName: firstName),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Where are you applying? Pick a company type to see what they '
-              'look for and how to shape your resume.',
-              style: AppTypography.bodyLarge.copyWith(
-                color: AppColors.mutedText,
-              ),
+        child: GlassTitleBar(
+          title: 'Home',
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.pageGutter,
+              AppSpacing.xl,
+              AppSpacing.pageGutter,
+              navInset + AppSpacing.lg,
             ),
-            const SizedBox(height: AppSpacing.xl),
-            Text(
-              'COMPANY TYPES',
-              style: AppTypography.labelMedium.copyWith(
-                color: AppColors.mutedText,
+            children: [
+              _Greeting(firstName: firstName),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Where are you applying? Pick a company type to see what they '
+                'look for and how to shape your resume.',
+                style: AppTypography.bodyLarge.copyWith(
+                  color: AppColors.mutedText,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            // Bento: MNC wide on top, SME and Startup as two squares below.
-            KeyedSubtree(
-              key: TourKeys.companyTypes,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Bento: MNC wide on top, SME and Startup as two squares below.
-                  CategoryCard(
-                    category: CompanyCategory.mnc,
-                    onTap: () => _open(context, CompanyCategory.mnc),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  // At least the bento height; taller when the text needs it
-                  // (narrow phones, large font settings), so nothing overflows.
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: AppSizes.bentoTileHeight,
+              const SizedBox(height: AppSpacing.xl),
+              Text(
+                'COMPANY TYPES',
+                style: AppTypography.labelMedium.copyWith(
+                  color: AppColors.mutedText,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              // Bento: MNC wide on top, SME and Startup as two squares below.
+              KeyedSubtree(
+                key: TourKeys.companyTypes,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Bento: MNC wide on top, SME and Startup as two squares below.
+                    CategoryCard(
+                      category: CompanyCategory.mnc,
+                      onTap: () => _open(context, CompanyCategory.mnc),
                     ),
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (i, c) in const [
-                            CompanyCategory.sme,
-                            CompanyCategory.startup,
-                          ].indexed) ...[
-                            if (i > 0) const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: CategoryCard(
-                                category: c,
-                                square: true,
-                                onTap: () => _open(context, c),
+                    const SizedBox(height: AppSpacing.sm),
+                    // At least the bento height; taller when the text needs it
+                    // (narrow phones, large font settings), so nothing overflows.
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSizes.bentoTileHeight,
+                      ),
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final (i, c) in const [
+                              CompanyCategory.sme,
+                              CompanyCategory.startup,
+                            ].indexed) ...[
+                              if (i > 0) const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: CategoryCard(
+                                  category: c,
+                                  square: true,
+                                  onTap: () => _open(context, c),
+                                ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

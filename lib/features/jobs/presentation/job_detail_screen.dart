@@ -44,8 +44,11 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       if (mounted) setState(() => _interested = true);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Couldn’t send. Check your connection.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Couldn’t send. Check your connection.'),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -63,7 +66,11 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
       appBar: AppBar(backgroundColor: Colors.transparent),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(
-            AppSpacing.pageGutter, 0, AppSpacing.pageGutter, AppSpacing.md),
+          AppSpacing.pageGutter,
+          0,
+          AppSpacing.pageGutter,
+          AppSpacing.md,
+        ),
         child: j.source == JobSource.verixa
             ? AppButton(
                 label: _interested ? 'Interest sent ✓' : 'I’m interested',
@@ -71,14 +78,20 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                 onPressed: _interested ? null : _expressInterest,
               )
             : AppButton(
-                label: j.url.isEmpty ? 'Sample listing (no link)' : 'Apply on the company’s site',
+                label: j.url.isEmpty
+                    ? 'Sample listing (no link)'
+                    : 'Apply on the company’s site',
                 onPressed: j.url.isEmpty ? null : () => openLink(j.url),
               ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-            AppSpacing.pageGutter, 0, AppSpacing.pageGutter, AppSpacing.xl),
-        children: staggered([
+          AppSpacing.pageGutter,
+          0,
+          AppSpacing.pageGutter,
+          AppSpacing.xl,
+        ),
+        children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -89,8 +102,13 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                     Text(j.title, style: AppTypography.headlineLarge),
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
-                      [j.company, if (j.location.isNotEmpty) j.location].join(' · '),
-                      style: AppTypography.bodyMedium.copyWith(color: AppColors.mutedText),
+                      [
+                        j.company,
+                        if (j.location.isNotEmpty) j.location,
+                      ].join(' · '),
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.mutedText,
+                      ),
                     ),
                   ],
                 ),
@@ -101,7 +119,9 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             '${j.payText} · ${j.isInternship ? 'Internship' : 'Full-time'} · ${j.source.label}',
-            style: AppTypography.labelMedium.copyWith(color: AppColors.botanicalGreen),
+            style: AppTypography.labelMedium.copyWith(
+              color: AppColors.botanicalGreen,
+            ),
           ),
           if (fit != null) ...[
             const SizedBox(height: AppSpacing.lg),
@@ -110,18 +130,27 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
           const SizedBox(height: AppSpacing.lg),
           Text('About the role', style: AppTypography.titleLarge),
           const SizedBox(height: AppSpacing.xs),
-          Text(j.description.isEmpty ? 'No description provided.' : j.description,
-              style: AppTypography.bodyMedium.copyWith(height: 1.5)),
+          Text(
+            j.description.isEmpty ? 'No description provided.' : j.description,
+            style: AppTypography.bodyMedium.copyWith(height: 1.5),
+          ),
           if (j.source == JobSource.adzuna) ...[
             const SizedBox(height: AppSpacing.xs),
-            Text('Listing summary from Adzuna; the full posting is on the apply page.',
-                style: AppTypography.bodySmall),
+            Text(
+              'Listing summary from Adzuna; the full posting is on the apply page.',
+              style: AppTypography.bodySmall,
+            ),
           ],
           if (company != null) ...[
             const SizedBox(height: AppSpacing.xl),
             Row(
               children: [
-                Expanded(child: Text('About ${company.name}', style: AppTypography.titleLarge)),
+                Expanded(
+                  child: Text(
+                    'About ${company.name}',
+                    style: AppTypography.titleLarge,
+                  ),
+                ),
                 TextButton(
                   onPressed: () => context.push(AppRoutes.prepFor(company.id)),
                   child: const Text('Prepare →'),
@@ -131,7 +160,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
             const SizedBox(height: AppSpacing.xs),
             CompanyReviewsSection(company: company),
           ],
-        ]),
+        ],
       ),
     );
   }
@@ -149,7 +178,9 @@ class _FitCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.botanicalGreen.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.botanicalGreen.withValues(alpha: 0.5)),
+        border: Border.all(
+          color: AppColors.botanicalGreen.withValues(alpha: 0.5),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,8 +188,10 @@ class _FitCard extends StatelessWidget {
           Text('Why this match', style: AppTypography.labelLarge),
           const SizedBox(height: AppSpacing.xs),
           if (fit.reasons.isEmpty)
-            Text('Nothing in your profile clearly matches yet.',
-                style: AppTypography.bodySmall),
+            Text(
+              'Nothing in your profile clearly matches yet.',
+              style: AppTypography.bodySmall,
+            ),
           for (final reason in fit.reasons)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -166,12 +199,18 @@ class _FitCard extends StatelessWidget {
             ),
           if (fit.gaps.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
-            Text('Missing: ${fit.gaps.join(', ')}',
-                style: AppTypography.bodyMedium.copyWith(color: AppColors.mutedText)),
+            Text(
+              'Missing: ${fit.gaps.join(', ')}',
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.mutedText,
+              ),
+            ),
           ],
           const SizedBox(height: AppSpacing.xs),
-          Text('An estimate from your profile, not a prediction of selection.',
-              style: AppTypography.bodySmall.copyWith(fontSize: 11.5)),
+          Text(
+            'An estimate from your profile, not a prediction of selection.',
+            style: AppTypography.bodySmall.copyWith(fontSize: 11.5),
+          ),
         ],
       ),
     );

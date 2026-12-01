@@ -1,4 +1,7 @@
 import 'dart:math' as math;
+
+import 'package:verixa/core/widgets/liquid_glass.dart';
+
 import 'dart:ui' show ImageFilter, PathMetric;
 
 import 'package:flutter/material.dart';
@@ -37,19 +40,38 @@ class _Option {
 }
 
 const _options = [
-  _Option(Icons.edit_note_outlined, 'Create resume', 'From your profile',
-      AppRoutes.resumes),
-  _Option(Icons.document_scanner_outlined, 'Upload & scan', 'Security + ATS check',
-      AppRoutes.resumeScan),
-  _Option(Icons.compare_arrows, 'Match a job', 'Compare with a JD',
-      AppRoutes.jdMatch),
+  _Option(
+    Icons.edit_note_outlined,
+    'Create resume',
+    'From your profile',
+    AppRoutes.resumes,
+  ),
+  _Option(
+    Icons.document_scanner_outlined,
+    'Upload & scan',
+    'Security + ATS check',
+    AppRoutes.resumeScan,
+  ),
+  _Option(
+    Icons.compare_arrows,
+    'Match a job',
+    'Compare with a JD',
+    AppRoutes.jdMatch,
+  ),
 ];
 
 /// Where everything sits, from the screen size.
 class _Geometry {
   _Geometry(Size size, EdgeInsets padding) {
     final cx = size.width / 2;
-    button = Offset(cx, size.height - padding.bottom - AppSizes.navPillGap - AppSizes.navPillHeight / 2);
+    button = Offset(
+      cx,
+      size.height -
+          padding.bottom -
+          AppSizes.navPillGap -
+          AppSizes.navPillHeight / 2 -
+          AppSizes.navCentreLift,
+    );
     stemBase = button.translate(0, -AppSizes.navCentreButton / 2 - 2);
     joint = button.translate(0, -84);
     final spread = math.min(size.width * 0.29, 130.0);
@@ -73,8 +95,14 @@ class _Geometry {
     final tip = tips[i];
     final p = Path()..moveTo(joint.dx, joint.dy);
     if (i == 1) return p..lineTo(tip.dx, tip.dy + 4);
-    return p
-      ..cubicTo(joint.dx, joint.dy - 46, tip.dx, tip.dy + 62, tip.dx, tip.dy + 4);
+    return p..cubicTo(
+      joint.dx,
+      joint.dy - 46,
+      tip.dx,
+      tip.dy + 62,
+      tip.dx,
+      tip.dy + 4,
+    );
   }
 }
 
@@ -83,13 +111,16 @@ class _BranchMenu extends StatelessWidget {
 
   final Animation<double> animation;
 
-  static Animation<double> _part(Animation<double> a, double from, double to,
-          [Curve curve = Curves.easeOutCubic]) =>
-      CurvedAnimation(
-        parent: a,
-        curve: Interval(from, to, curve: curve),
-        reverseCurve: Interval(from, to, curve: Curves.easeInCubic),
-      );
+  static Animation<double> _part(
+    Animation<double> a,
+    double from,
+    double to, [
+    Curve curve = Curves.easeOutCubic,
+  ]) => CurvedAnimation(
+    parent: a,
+    curve: Interval(from, to, curve: curve),
+    reverseCurve: Interval(from, to, curve: Curves.easeInCubic),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -120,17 +151,20 @@ class _BranchMenu extends StatelessWidget {
                 builder: (context, _) => AppGlass.liveBlur
                     ? BackdropFilter(
                         filter: ImageFilter.blur(
-                            sigmaX: 2.5 * backdrop.value,
-                            sigmaY: 2.5 * backdrop.value),
+                          sigmaX: 2.5 * backdrop.value,
+                          sigmaY: 2.5 * backdrop.value,
+                        ),
                         child: ColoredBox(
-                          color: AppColors.ivory
-                              .withValues(alpha: 0.22 * backdrop.value),
+                          color: AppColors.ivory.withValues(
+                            alpha: 0.22 * backdrop.value,
+                          ),
                         ),
                       )
                     // Web: a slightly stronger veil instead of a live blur.
                     : ColoredBox(
-                        color: AppColors.ivory
-                            .withValues(alpha: 0.45 * backdrop.value),
+                        color: AppColors.ivory.withValues(
+                          alpha: 0.45 * backdrop.value,
+                        ),
                       ),
               ),
             ),
@@ -145,7 +179,11 @@ class _BranchMenu extends StatelessWidget {
           ),
           for (var i = 0; i < 3; i++)
             _OptionCard(
-              key: [TourKeys.menuCreate, TourKeys.menuScan, TourKeys.menuMatch][i],
+              key: [
+                TourKeys.menuCreate,
+                TourKeys.menuScan,
+                TourKeys.menuMatch,
+              ][i],
               option: _options[i],
               tip: g.tips[i],
               width: g.cardWidth,
@@ -168,7 +206,8 @@ class _BranchMenu extends StatelessWidget {
                 animation: animation,
                 builder: (context, _) => CentreScanButton(
                   icon: Icons.document_scanner_outlined,
-                  open: animation.status != AnimationStatus.reverse &&
+                  open:
+                      animation.status != AnimationStatus.reverse &&
                       animation.value > 0.05,
                 ),
               ),
@@ -182,7 +221,7 @@ class _BranchMenu extends StatelessWidget {
 
 class _TreePainter extends CustomPainter {
   _TreePainter(this.g, this.stem, this.branches, this.leaves)
-      : super(repaint: Listenable.merge([stem, branches, leaves]));
+    : super(repaint: Listenable.merge([stem, branches, leaves]));
 
   final _Geometry g;
   final Animation<double> stem, branches, leaves;
@@ -224,7 +263,10 @@ class _TreePainter extends CustomPainter {
       canvas.translate(tan.position.dx, tan.position.dy);
       canvas.rotate(-tan.angle + side * 0.9);
       canvas.scale(l.clamp(0, 1.2));
-      canvas.drawOval(Rect.fromCenter(center: Offset(0, -side * 7), width: 7, height: 15), _leaf);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(0, -side * 7), width: 7, height: 15),
+        _leaf,
+      );
       canvas.restore();
     }
 
@@ -277,39 +319,56 @@ class _OptionCard extends StatelessWidget {
           );
         },
         child: PressScale(
-          child: Material(
-            color: AppColors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              side: const BorderSide(color: AppColors.stone),
-            ),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.sm, AppSpacing.md, AppSpacing.sm, AppSpacing.sm),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: const BoxDecoration(
-                        color: AppColors.botanicalGreen,
-                        shape: BoxShape.circle,
+          child: LiquidCard(
+            radius: AppRadius.lg,
+            child: Material(
+              color: AppColors.glassCard,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                side: const BorderSide(color: AppColors.stone),
+              ),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.sm,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: const BoxDecoration(
+                          color: AppColors.botanicalGreen,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          option.icon,
+                          color: AppColors.ivory,
+                          size: 22,
+                        ),
                       ),
-                      child: Icon(option.icon, color: AppColors.ivory, size: 22),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(option.title,
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        option.title,
                         textAlign: TextAlign.center,
-                        style: AppTypography.labelLarge.copyWith(fontSize: 13.5)),
-                    const SizedBox(height: 2),
-                    Text(option.subtitle,
+                        style: AppTypography.labelLarge.copyWith(
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        option.subtitle,
                         textAlign: TextAlign.center,
-                        style: AppTypography.bodySmall.copyWith(fontSize: 11)),
-                  ],
+                        style: AppTypography.bodySmall.copyWith(fontSize: 11),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
