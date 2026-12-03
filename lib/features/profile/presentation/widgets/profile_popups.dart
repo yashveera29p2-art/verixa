@@ -217,7 +217,7 @@ class _AboutContent extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Dr. Nandu Chandran Nair',
+                      'Dr. Nandu C. Nair',
                       textAlign: TextAlign.center,
                       style: AppTypography.labelLarge.copyWith(
                         color: AppColors.charcoal,
