@@ -1,5 +1,7 @@
 """Phone OTP login (our own SMS, Firebase custom tokens)."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -52,8 +54,12 @@ def test_tampered_session_is_rejected():
     other = codes.issue(SECRET, "+919000000000", "123456")
     with pytest.raises(codes.OtpError):
         codes.check(b"another-secret", token, "123456")
+    # Put the other session's signature into this session.
+    body = json.loads(codes._unb64(token))
+    body["m"] = json.loads(codes._unb64(other))["m"]
+    forged = codes._b64(json.dumps(body, separators=(",", ":")).encode())
     with pytest.raises(codes.OtpError):
-        codes.check(SECRET, token[:-4] + other[-4:], "123456")
+        codes.check(SECRET, forged, "123456")
 
 
 def test_session_does_not_reveal_the_code():

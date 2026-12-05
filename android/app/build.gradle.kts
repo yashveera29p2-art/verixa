@@ -44,6 +44,24 @@ android {
         manifestPlaceholders["truecallerClientId"] = "5ulu0dqyonrhlqym-t6owpojelqghgqmmfkesuhn-sm"
     }
 
+    packaging {
+        jniLibs {
+            // Compress native libraries inside the APK: about half the download
+            // size, at the cost of the phone unpacking them once at install.
+            useLegacyPackaging = true
+
+            // `flutter build apk --target-platform android-arm64` only adds the
+            // Flutter engine for that ABI, but some plugins ship libraries for
+            // every ABI. A 64-bit phone would then install the 32-bit APK as
+            // 64-bit, find no 64-bit engine and crash. Drop the other ABIs.
+            val abis = mapOf("android-arm" to "armeabi-v7a", "android-arm64" to "arm64-v8a", "android-x64" to "x86_64")
+            val target = abis[project.findProperty("target-platform") as String?]
+            if (target != null) {
+                (abis.values + "x86").filter { it != target }.forEach { excludes += "lib/$it/**" }
+            }
+        }
+    }
+
     signingConfigs {
         if (keyProperties.containsKey("storeFile")) {
             create("release") {

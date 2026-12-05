@@ -42,16 +42,18 @@ Future<void> _run(BuildContext context, List<TourStep> visible) async {
   // tour is pointing at.
   final done = Completer<void>();
   late final OverlayEntry entry;
-  entry = OverlayEntry(
-    builder: (_) => _Tour(
-      steps: visible,
-      onDone: () {
-        entry.remove();
-        if (!done.isCompleted) done.complete();
-      },
-    ),
-  );
+  void close() {
+    if (done.isCompleted) return;
+    entry.remove();
+    done.complete();
+  }
+
+  entry = OverlayEntry(builder: (_) => _Tour(steps: visible, onDone: close));
   Overlay.of(context, rootOverlay: true).insert(entry);
+  // The overlay sits above every page, so the phone's Back button can close
+  // the page underneath. Close the guide with it, or the bubble would stay
+  // on the next screen pointing at nothing.
+  ModalRoute.of(context)?.popped.then((_) => close());
   return done.future;
 }
 
