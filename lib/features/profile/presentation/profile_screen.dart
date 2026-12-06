@@ -38,6 +38,21 @@ class ProfileScreen extends ConsumerWidget {
     if (button.mounted) button.go(AppRoutes.welcome);
   }
 
+  Future<void> _clearProfile(BuildContext button, WidgetRef ref) async {
+    if (!await confirmClearProfile(button)) return;
+    final ok = await ref.read(profileClearControllerProvider.notifier).clear();
+    if (!button.mounted) return;
+    ScaffoldMessenger.of(button).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Profile cleared. Import a resume or fill it in step by step.'
+              : 'Couldn’t clear your profile. Check your connection.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // If the student is visible to recruiters, republish their card once
@@ -147,6 +162,16 @@ class ProfileScreen extends ConsumerWidget {
                     title: 'Import from a resume',
                     subtitle: 'Fill your profile from an old PDF or DOCX',
                     onTap: () => context.push(AppRoutes.resumeImport),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Builder(
+                    builder: (button) => _LinkTile(
+                      icon: Icons.delete_sweep_outlined,
+                      title: 'Clear profile',
+                      subtitle:
+                          'Empty every section, e.g. before importing a new resume',
+                      onTap: () => _clearProfile(button, ref),
+                    ),
                   ),
                 ],
                 // A way out even if the profile can't load (normally Sign
@@ -452,9 +477,8 @@ class _Label extends StatelessWidget {
   );
 }
 
-/// The profile sections. While the profile is incomplete: the green
-/// progress card and every section row. Once complete: one green card
-/// that opens to show the rows.
+/// The profile sections, always behind a closed dropdown that opens on tap.
+/// While the profile is incomplete the green progress card sits above it.
 class _ProfileSections extends StatefulWidget {
   const _ProfileSections({required this.data});
 
@@ -485,10 +509,83 @@ class _ProfileSectionsState extends State<_ProfileSections> {
       ],
     );
 
-    if (!complete) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    final total = ProfileSection.core.length;
+    // Complete: the green card itself is the dropdown. Incomplete: the
+    // progress card stays on top and a lighter row opens the sections.
+    final fg = complete ? AppColors.ivory : AppColors.charcoal;
+    final toggle = PressScale(
+      child: Material(
+        key: complete ? TourKeys.profileProgress : null,
+        color: complete ? AppColors.botanicalGreen : AppColors.glassCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(
+            complete ? AppRadius.lg : AppRadius.md,
+          ),
+          side: complete
+              ? BorderSide.none
+              : const BorderSide(color: AppColors.stone),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(
+            complete ? AppRadius.lg : AppRadius.md,
+          ),
+          onTap: () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
+              children: [
+                Icon(
+                  complete ? Icons.verified_outlined : Icons.list_alt_outlined,
+                  color: complete ? AppColors.ivory : AppColors.botanicalGreen,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        complete ? 'Profile complete' : 'Profile sections',
+                        style: AppTypography.labelLarge.copyWith(
+                          color: fg,
+                          fontSize: complete ? null : 16,
+                        ),
+                      ),
+                      Text(
+                        _open
+                            ? 'Tap a section to edit it'
+                            : complete
+                            ? 'All $total core sections done · tap to view '
+                                  'or edit'
+                            : '${data.completedCoreCount} of $total core '
+                                  'sections done · tap to view or edit',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: complete
+                              ? AppColors.ivory.withValues(alpha: 0.8)
+                              : AppColors.mutedText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _open ? 0.5 : 0,
+                  duration: AppMotion.medium,
+                  child: Icon(
+                    Icons.expand_more_rounded,
+                    color: complete ? AppColors.ivory : AppColors.botanicalGreen,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!complete) ...[
           CompletionCard(
             key: TourKeys.profileProgress,
             completion: data.completion,
@@ -499,66 +596,9 @@ class _ProfileSectionsState extends State<_ProfileSections> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          const _Label('YOUR PROFILE'),
-          rows,
         ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
         const _Label('YOUR PROFILE'),
-        PressScale(
-          child: Material(
-            key: TourKeys.profileProgress,
-            color: AppColors.botanicalGreen,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              onTap: () => setState(() => _open = !_open),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Row(
-                  children: [
-                    const Icon(Icons.verified_outlined, color: AppColors.ivory),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Profile complete',
-                            style: AppTypography.labelLarge.copyWith(
-                              color: AppColors.ivory,
-                            ),
-                          ),
-                          Text(
-                            _open
-                                ? 'Tap a section to edit it'
-                                : 'All ${ProfileSection.core.length} core '
-                                      'sections done · tap to view or edit',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.ivory.withValues(alpha: 0.8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    AnimatedRotation(
-                      turns: _open ? 0.5 : 0,
-                      duration: AppMotion.medium,
-                      child: const Icon(
-                        Icons.expand_more_rounded,
-                        color: AppColors.ivory,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+        toggle,
         AnimatedSize(
           duration: AppMotion.page,
           curve: AppMotion.enter,

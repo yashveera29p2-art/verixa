@@ -31,10 +31,9 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() async {
-      await ref.read(jobsControllerProvider.notifier).start();
-      if (mounted) _query.text = ref.read(jobsControllerProvider).query;
-    });
+    // Usually already started from Home; the box stays empty for the
+    // profile-matched list.
+    Future.microtask(() => ref.read(jobsControllerProvider.notifier).start());
   }
 
   @override
@@ -45,7 +44,19 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
 
   void _search() {
     FocusScope.of(context).unfocus();
-    ref.read(jobsControllerProvider.notifier).search(_query.text.trim());
+    ref.read(jobsControllerProvider.notifier).search(_query.text);
+  }
+
+  /// Emptying the box (by typing or with ×) brings back the profile list.
+  void _onChanged(String text) {
+    if (text.trim().isEmpty && !ref.read(jobsControllerProvider).isDefault) {
+      ref.read(jobsControllerProvider.notifier).showDefault();
+    }
+  }
+
+  void _clear() {
+    _query.clear();
+    _onChanged('');
   }
 
   @override
@@ -63,7 +74,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
           title: 'Jobs for you',
           child: RefreshIndicator(
             color: AppColors.botanicalGreen,
-            onRefresh: () => controller.search(state.query),
+            onRefresh: controller.refresh,
             child: CustomScrollView(
               slivers: [
                 SliverPadding(
@@ -91,13 +102,28 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                         controller: _query,
                         textInputAction: TextInputAction.search,
                         onSubmitted: (_) => _search(),
+                        onChanged: _onChanged,
                         decoration: InputDecoration(
                           hintText: 'Role or skill, e.g. Android developer',
                           prefixIcon: const Icon(Icons.search),
-                          suffixIcon: IconButton(
-                            tooltip: 'Search',
-                            icon: const Icon(Icons.arrow_forward),
-                            onPressed: _search,
+                          suffixIcon: ValueListenableBuilder(
+                            valueListenable: _query,
+                            builder: (context, value, _) => Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (value.text.isNotEmpty)
+                                  IconButton(
+                                    tooltip: 'Clear search',
+                                    icon: const Icon(Icons.close),
+                                    onPressed: _clear,
+                                  ),
+                                IconButton(
+                                  tooltip: 'Search',
+                                  icon: const Icon(Icons.arrow_forward),
+                                  onPressed: _search,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -118,7 +144,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                                   controller.toggleFilter(f);
                                   // Internship searches ask the server for interns.
                                   if (f == JobFilter.internship) {
-                                    controller.search(state.query);
+                                    controller.refresh();
                                   }
                                 },
                                 showCheckmark: false,
@@ -135,6 +161,20 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
+                      if (state.query.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.xxs,
+                          ),
+                          child: Text(
+                            state.isDefault
+                                ? 'Matched to your profile · ${state.query}'
+                                : 'Results for “${state.query}”',
+                            style: AppTypography.labelMedium.copyWith(
+                              color: AppColors.botanicalGreen,
+                            ),
+                          ),
+                        ),
                       KeyedSubtree(
                         key: TourKeys.jobsList,
                         child: _SourceNote(

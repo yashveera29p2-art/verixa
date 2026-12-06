@@ -29,6 +29,7 @@ class JobsState {
     this.jobs = const [],
     this.ranked = false,
     this.ranking = false,
+    this.isDefault = false,
   });
 
   final String query;
@@ -46,6 +47,9 @@ class JobsState {
   /// Listings are shown; match % is still being worked out.
   final bool ranking;
 
+  /// Showing the profile-matched list (no search typed).
+  final bool isDefault;
+
   List<RankedJob> get visible =>
       jobs.where((j) => filters.every((f) => f.test(j))).toList();
 
@@ -59,6 +63,7 @@ class JobsState {
     List<RankedJob>? jobs,
     bool? ranked,
     bool? ranking,
+    bool? isDefault,
   }) =>
       JobsState(
         query: query ?? this.query,
@@ -69,6 +74,7 @@ class JobsState {
         jobs: jobs ?? this.jobs,
         ranked: ranked ?? this.ranked,
         ranking: ranking ?? this.ranking,
+        isDefault: isDefault ?? this.isDefault,
       );
 }
 
@@ -80,18 +86,54 @@ final jobsControllerProvider =
 class JobsController extends Notifier<JobsState> {
   bool _started = false;
 
-  @override
-  JobsState build() => const JobsState();
+  /// The profile-based search (target role or top skills).
+  String _defaultQuery = '';
 
-  /// First open of the Jobs tab: search for the student's target role.
+  /// The finished profile-matched list, kept so clearing the search box
+  /// brings it back instantly instead of searching again.
+  JobsState? _defaultResults;
+
+  /// Bumped by every search, so a slow earlier search can't overwrite a
+  /// newer one.
+  int _seq = 0;
+
+  @override
+  JobsState build() {
+    // Profile edits change the matches: forget the kept list.
+    ref.listen(profileDataProvider, (prev, next) {
+      if (prev?.value != null) _defaultResults = null;
+    });
+    return const JobsState();
+  }
+
+  /// Loads the profile-matched jobs once per app session. Called when Home
+  /// opens (so the list is usually ready before the Jobs tab is) and again,
+  /// harmlessly, when the Jobs tab opens.
   Future<void> start() async {
     if (_started) return;
     _started = true;
-    final profile = await loadCurrentProfile(ref);
-    await search(_defaultQuery(profile));
+    await showDefault();
   }
 
-  String _defaultQuery(ProfileData? p) {
+  /// Back to the profile-matched list, e.g. after the search box is cleared.
+  Future<void> showDefault() async {
+    final kept = _defaultResults;
+    final internship = state.filters.contains(JobFilter.internship);
+    if (kept != null && kept.filters.contains(JobFilter.internship) == internship) {
+      _seq++; // any search still running is now stale
+      state = kept.copyWith(filters: state.filters);
+      return;
+    }
+    final profile = await loadCurrentProfile(ref);
+    if (!ref.mounted) return;
+    _defaultQuery = _defaultQueryFor(profile);
+    await search(_defaultQuery);
+  }
+
+  /// Runs the current search again (pull to refresh, internship filter).
+  Future<void> refresh() => search(state.query);
+
+  String _defaultQueryFor(ProfileData? p) {
     if (p == null) return 'software developer';
     final role = p.careerGoal.targetRole.isNotEmpty
         ? p.careerGoal.targetRole
@@ -110,8 +152,14 @@ class JobsController extends Notifier<JobsState> {
     state = state.copyWith(filters: next);
   }
 
+  /// Searches for [query]; an empty query shows the profile-matched list.
   Future<void> search(String query) async {
-    state = state.copyWith(query: query, loading: true, clearError: true);
+    query = query.trim();
+    if (query.isEmpty) return showDefault();
+    final seq = ++_seq;
+    final isDefault = query == _defaultQuery;
+    state = state.copyWith(
+        query: query, loading: true, clearError: true, isDefault: isDefault);
     try {
       final api = ref.read(jobsApiProvider);
       final internshipOnly = state.filters.contains(JobFilter.internship);
@@ -134,21 +182,25 @@ class JobsController extends Notifier<JobsState> {
           ]..sort((a, b) => (b.fit?.score ?? -1).compareTo(a.fit?.score ?? -1));
 
       // Show the listings at once; the match % fills in when ranking ends.
-      if (!ref.mounted) return;
+      if (!ref.mounted || seq != _seq) return;
       state = state.copyWith(
           loading: false, ranking: profile != null, source: source,
           jobs: build(const {}), ranked: false);
-      if (profile == null || all.isEmpty) return;
+      if (profile == null || all.isEmpty) {
+        if (isDefault) _defaultResults = state;
+        return;
+      }
       try {
         final fits = await api.rankJobs(profile: matchProfileJson(profile), jobs: all);
-        if (!ref.mounted || state.query != query) return;
+        if (!ref.mounted || seq != _seq) return;
         state = state.copyWith(ranking: false, jobs: build(fits), ranked: true);
+        if (isDefault) _defaultResults = state;
       } catch (_) {
-        if (!ref.mounted) return;
+        if (!ref.mounted || seq != _seq) return;
         state = state.copyWith(ranking: false); // stays unranked
       }
     } catch (e) {
-      if (!ref.mounted) return;
+      if (!ref.mounted || seq != _seq) return;
       state = state.copyWith(loading: false, error: e.toString());
     }
   }

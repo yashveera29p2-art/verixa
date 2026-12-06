@@ -58,6 +58,55 @@ Future<bool> confirmSignOut(BuildContext button) async {
   return ok ?? false;
 }
 
+/// Asks before emptying every profile section. Returns true if confirmed.
+Future<bool> confirmClearProfile(BuildContext button) async {
+  final ok = await showGlassPopup<bool>(
+    origin: button,
+    size: (s) => Size((s.width - 2 * AppSpacing.lg).clamp(0, 420), 228),
+    builder: (context) => Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      child: Column(
+        children: [
+          Text('Clear your profile?', style: AppTypography.headlineMedium),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Every section (contact, education, experience, projects, skills '
+            'and extras) will be emptied. Your account, saved resumes and '
+            'histories stay. This can’t be undone.',
+            textAlign: TextAlign.center,
+            style: AppTypography.bodySmall.copyWith(color: AppColors.mutedText),
+          ),
+          const Spacer(),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: 'Cancel',
+                  style: AppButtonStyle.outlined,
+                  onPressed: () => Navigator.pop(context, false),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: AppButton(
+                  label: 'Clear',
+                  onPressed: () => Navigator.pop(context, true),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+  return ok ?? false;
+}
+
 /// Account and app details, floating over the Profile tab and growing out
 /// of the "About" capsule. Frostier glass than the nav bar.
 Future<void> showAboutPanel(

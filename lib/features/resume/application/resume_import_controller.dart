@@ -29,6 +29,7 @@ class ResumeImportState {
     this.fileName,
     this.result,
     this.selected = const {},
+    this.mode = ImportMode.fillEmpty,
     this.error,
   });
 
@@ -38,6 +39,9 @@ class ResumeImportState {
 
   /// Sections the user has ticked for import.
   final Set<ProfileSection> selected;
+
+  /// Fill only empty fields (default) or replace with the resume's details.
+  final ImportMode mode;
   final String? error;
 
   ResumeImportState copyWith({
@@ -45,6 +49,7 @@ class ResumeImportState {
     String? fileName,
     ParsedResume? result,
     Set<ProfileSection>? selected,
+    ImportMode? mode,
     String? error,
     bool clearError = false,
   }) => ResumeImportState(
@@ -52,6 +57,7 @@ class ResumeImportState {
     fileName: fileName ?? this.fileName,
     result: result ?? this.result,
     selected: selected ?? this.selected,
+    mode: mode ?? this.mode,
     error: clearError ? null : (error ?? this.error),
   );
 }
@@ -116,6 +122,8 @@ class ResumeImportController extends Notifier<ResumeImportState> {
     );
   }
 
+  void setMode(ImportMode mode) => state = state.copyWith(mode: mode);
+
   void toggle(ProfileSection section) {
     final next = {...state.selected};
     if (!next.remove(section)) next.add(section);
@@ -141,7 +149,12 @@ class ResumeImportController extends Notifier<ResumeImportState> {
       return false;
     }
 
-    final plan = ProfileImport.plan(current, result, state.selected);
+    final plan = ProfileImport.plan(
+      current,
+      result,
+      state.selected,
+      mode: state.mode,
+    );
     try {
       await ref
           .read(profileRepositoryProvider)

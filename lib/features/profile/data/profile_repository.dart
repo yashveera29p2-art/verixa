@@ -53,6 +53,25 @@ class ProfileRepository {
   Future<void> saveExtras(String uid, Extras extras) =>
       _update(uid, {'extras': extras.toMap()});
 
+  /// The profile sections a user fills in (everything "Clear profile" empties).
+  static const sectionFields = [
+    'contact',
+    'statusDetails',
+    'education',
+    'careerGoal',
+    'experience',
+    'projects',
+    'skills',
+    'extras',
+  ];
+
+  /// Empties every profile section in one write. The account itself stays:
+  /// phone, name, status and college/company from onboarding, work style
+  /// and recruiter visibility are kept.
+  Future<void> clearSections(String uid) => _update(uid, {
+        for (final f in sectionFields) f: FieldValue.delete(),
+      });
+
   /// Saves several sections in one write (used by resume import).
   /// Sections left null are not touched.
   Future<void> saveSections(

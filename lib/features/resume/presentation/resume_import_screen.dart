@@ -8,6 +8,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/auth_page.dart';
 import '../application/resume_import_controller.dart';
 import '../domain/parsed_resume.dart';
+import '../domain/profile_import.dart';
 import 'widgets/import_section_card.dart';
 
 /// A parse result handed over from the scan report, so the user goes
@@ -95,9 +96,8 @@ class _ResumeImportScreenState extends ConsumerState<ResumeImportScreen> {
     return AuthPage(
       title: 'Here’s what we found',
       subtitle: Text(
-        'From ${state.fileName ?? 'your resume'}. Untick anything '
-        'you don’t want. Importing only fills empty fields — it never '
-        'replaces what you’ve already entered.',
+        'From ${state.fileName ?? 'your resume'}. Choose how to import, '
+        'then untick anything you don’t want.',
       ),
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -127,6 +127,12 @@ class _ResumeImportScreenState extends ConsumerState<ResumeImportScreen> {
         ],
       ),
       children: [
+        _ModeChoice(
+          mode: state.mode,
+          enabled: state.phase != ImportPhase.importing,
+          onChanged: controller.setMode,
+        ),
+        const SizedBox(height: AppSpacing.md),
         if (result.warnings.isNotEmpty) ...[
           _Warnings(result.warnings),
           const SizedBox(height: AppSpacing.md),
@@ -270,6 +276,113 @@ class _Warnings extends StatelessWidget {
               child: Text('• $w', style: AppTypography.bodyMedium),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Fill empty fields" or "Replace my details" for the ticked sections.
+class _ModeChoice extends StatelessWidget {
+  const _ModeChoice({
+    required this.mode,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final ImportMode mode;
+  final bool enabled;
+  final ValueChanged<ImportMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const options = [
+      (
+        ImportMode.fillEmpty,
+        'Fill empty fields',
+        'Keeps everything you’ve entered and adds what’s missing.',
+      ),
+      (
+        ImportMode.replace,
+        'Replace my details',
+        'Ticked sections take this resume’s details. Old projects, '
+            'experience and skills in them are removed.',
+      ),
+    ];
+    return Column(
+      children: [
+        for (final (value, title, body) in options) ...[
+          _ModeTile(
+            selected: mode == value,
+            title: title,
+            body: body,
+            onTap: enabled ? () => onChanged(value) : null,
+          ),
+          if (value != options.last.$1) const SizedBox(height: AppSpacing.sm),
+        ],
+      ],
+    );
+  }
+}
+
+class _ModeTile extends StatelessWidget {
+  const _ModeTile({
+    required this.selected,
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final String title;
+  final String body;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected
+            ? AppColors.botanicalGreen.withValues(alpha: 0.10)
+            : AppColors.glassCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          side: BorderSide(
+            color: selected ? AppColors.botanicalGreen : AppColors.stone,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: selected
+                      ? AppColors.botanicalGreen
+                      : AppColors.mutedText,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTypography.labelLarge),
+                      Text(body, style: AppTypography.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

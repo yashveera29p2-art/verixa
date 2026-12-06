@@ -9,6 +9,7 @@ import '../core/widgets/glass_status_bar.dart';
 import '../features/legal/tour_runner.dart';
 import 'tour_keys.dart';
 import '../core/widgets/motion_prompt.dart';
+import '../features/jobs/application/jobs_controller.dart';
 import '../features/resume/presentation/resume_branch_menu.dart';
 import '../features/splash/splash_exit.dart';
 
@@ -41,6 +42,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (mounted) await maybeAskForMotion(context);
     });
     replayTour.addListener(_replay);
+    // Start loading the profile-matched jobs in the background (this also
+    // wakes the free server), so the Jobs tab is usually ready when opened.
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) ref.read(jobsControllerProvider.notifier).start();
+    });
   }
 
   void _replay() {

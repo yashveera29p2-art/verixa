@@ -131,4 +131,43 @@ void main() {
     expect(plan.contact, isNull);
     expect(plan.projects, isNull);
   });
+
+  group('replace mode uses the resume\'s details', () {
+    final current = existingProfile();
+    const mode = ImportMode.replace;
+
+    test('contact takes the resume values but keeps what it lacks', () {
+      final c = ProfileImport.contact(current.contact, parsed.contact, mode);
+      expect(c.fullName, 'Priya Sharma'); // replaced
+      expect(c.linkedin, 'linkedin.com/in/priya'); // replaced
+      expect(c.city, 'Hyderabad');
+    });
+
+    test('lists are replaced, not merged', () {
+      expect(
+        ProfileImport.skills(current.skills, parsed.skills, mode).technical,
+        ['Java', 'SQL'],
+      );
+      final p = ProfileImport.projects(current.projects, parsed.projects, mode);
+      expect(p.single.description, 'App');
+    });
+
+    test('status details take the resume\'s course details', () {
+      final s = ProfileImport.status(current.statusDetails, parsed.degree, mode);
+      expect(s.college, 'JNTU');
+      expect(s.cgpa, '8.4');
+    });
+
+    test('plan passes the mode to every ticked section', () {
+      final plan = ProfileImport.plan(
+        current,
+        parsed,
+        {ProfileSection.skills, ProfileSection.projects},
+        mode: mode,
+      );
+      expect(plan.skills!.technical, ['Java', 'SQL']);
+      expect(plan.projects!.single.title, 'Verixa');
+      expect(plan.contact, isNull);
+    });
+  });
 }
